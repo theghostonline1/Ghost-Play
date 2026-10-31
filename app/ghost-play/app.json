@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../../gc/ps5-react/app.schema.json",
+  "titleId": "PPSA99461",
+  "contentId": "UP9000-PPSA99461_00-GHOSTPLAY0000000",
+  "name": "Ghost Play",
+  "version": "01.000.000",
+  "render": {
+    "width": 1920,
+    "height": 1080
+  },
+  "surface": {
+    "width": 1920,
+    "height": 1080
+  },
+  "timeoutSeconds": 0,
+  "textFonts": [
+    "emoji",
+    "symbols",
+    "arabic",
+    "chinese",
+    "japanese"
+  ],
+  "jsIntrinsics": [
+    "date"
+  ],
+  "networking": true,
+  "filesystemAccess": "console"
+}

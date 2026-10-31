@@ -1,0 +1,12 @@
+import * as S from '../../ghost-play/src/data/servers.js';
+const server = S.servers().find(s => s.kind === 'jellyfin');
+const libs = await S.list(server, '/');
+const folder = (await S.list(server, libs[0].path)).find(i => /Blender/.test(i.name));
+const items = await S.list(server, folder.path);
+console.log(items.map(i => `${i.type} ${i.name} imdb=${i.imdb} resume=${i.resumeAt}`));
+const v = items.find(i => i.type === 'video');
+const u = S.playUrls(server, v);
+const r = await fetch(u.url, {headers: {Range: 'bytes=0-15'}}); console.log('direct', r.status, r.headers.get('content-type'));
+const t = await fetch(u.transcodeUrl); console.log('transcode', t.status, (await t.text()).slice(0, 40).replace(/\n/g, ' '));
+await S.report(server, v, 'start', 0, 600); await S.report(server, v, 'stop', 30, 600); console.log('reported');
+console.log('copies', v.imdb ? (await S.copiesOf(v.imdb)).map(c => c.name) : 'no imdb');

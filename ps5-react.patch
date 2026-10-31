@@ -1,0 +1,190 @@
+diff --git a/app.schema.json b/app.schema.json
+index 69a5953..7e37192 100644
+--- a/app.schema.json
++++ b/app.schema.json
+@@ -116,6 +116,17 @@
+         ]
+       },
+       "description": "Scripts whose subset Noto font is packaged in fonts/ and shaped and rasterized at runtime when text needs it: chinese (GB 2312), japanese (JIS X 0208), devanagari (Hindi), bengali, arabic (Arabic and Urdu). See docs/TEXT.md."
++    },
++    "jsIntrinsics": {
++      "type": "array",
++      "items": {
++        "enum": [
++          "date",
++          "proxy"
++        ]
++      },
++      "uniqueItems": true,
++      "description": "Optional QuickJS built-ins: full Date objects, Proxy. Off by default to keep the heap small."
+     }
+   },
+   "additionalProperties": false,
+diff --git a/dependencies.lock.json b/dependencies.lock.json
+index d534f92..bb3f096 100644
+--- a/dependencies.lock.json
++++ b/dependencies.lock.json
+@@ -111,6 +111,14 @@
+     "NotoSansArabic-Regular.ttf": {
+       "url": "https://raw.githubusercontent.com/notofonts/notofonts.github.io/47acfd3806a2b2c7f2b8a7cc95030ead55d03c21/fonts/NotoSansArabic/unhinted/ttf/NotoSansArabic-Regular.ttf",
+       "sha256": "bd86ca02f087d7f3c3788ba458fb6b73744c7639ed276b8d870dba6def6c40d0"
++    },
++    "NotoEmoji-Regular.ttf": {
++      "url": "https://raw.githubusercontent.com/google/fonts/b979dba422e445492b0eb9951ac52ee0b4d648c3/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf",
++      "sha256": "de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551"
++    },
++    "NotoSansSymbols2-Regular.ttf": {
++      "url": "https://raw.githubusercontent.com/google/fonts/7b6724ac7ececc713e9ba93af309f7520c9a80a3/ofl/notosanssymbols2/NotoSansSymbols2-Regular.ttf",
++      "sha256": "7d5fb73b7ca67a6798101741f5d280a3d016a56a197afcd4199dbb57b4b82a21"
+     }
+   },
+   "sheenBidi": {
+diff --git a/native/desktop/host.cpp b/native/desktop/host.cpp
+index 71a8a17..e4eb723 100644
+--- a/native/desktop/host.cpp
++++ b/native/desktop/host.cpp
+@@ -192,6 +192,7 @@ struct Host {
+     cfg.malloc_functions = js_heap_functions();
+     cfg.max_stack_size = 1024 * 1024;
+     cfg.install_host_globals = ps5_react_install_host_api;
++    cfg.extra_intrinsics = PS5_REACT_JS_INTRINSICS;  // app.json "jsIntrinsics"
+     runtime_started = er_runtime_init(&cfg);
+     if (!runtime_started) return false;
+     if (controlled) {
+diff --git a/native/ps5/native_host.cpp b/native/ps5/native_host.cpp
+index 51812f0..48d79d6 100644
+--- a/native/ps5/native_host.cpp
++++ b/native/ps5/native_host.cpp
+@@ -350,6 +350,7 @@ bool run_proof() {
+     config.memory_limit = kJsMemoryLimit;
+     config.malloc_functions = js_heap_functions();
+     config.install_host_globals = ps5_react_install_host_api;
++    config.extra_intrinsics = PS5_REACT_JS_INTRINSICS;  // app.json "jsIntrinsics"
+     runtime = er_runtime_init(&config);
+     ok = runtime;
+     async_log::write("[PS5-REACT] runtime=%d at %lldms", ok, since_launch_ms());
+diff --git a/native/shared/text_shaper.cpp b/native/shared/text_shaper.cpp
+index ad87ca9..9b9bc0a 100644
+--- a/native/shared/text_shaper.cpp
++++ b/native/shared/text_shaper.cpp
+@@ -30,7 +30,7 @@ constexpr std::size_t kGlyphCacheBytes = 4u << 20;
+ // about 1 KB each for a typical label.
+ constexpr std::size_t kLayoutCacheEntries = 128;
+ 
+-enum class Script : std::uint8_t { kOther, kHan, kKana, kDevanagari, kBengali, kArabic };
++enum class Script : std::uint8_t { kOther, kHan, kKana, kDevanagari, kBengali, kArabic, kSymbol };
+ 
+ struct FaceSpec {
+   const char* file;
+@@ -47,6 +47,9 @@ constexpr FaceSpec kFaces[] = {
+     {"NotoSansDevanagari-Regular.ttf", Script::kDevanagari, 1000, 450, true},
+     {"NotoSansBengali-Regular.ttf", Script::kBengali, 1000, 450, true},
+     {"NotoSansArabic-Regular.ttf", Script::kArabic, 1050, 500, true},
++    // Monochrome emoji and pictographic symbols (catalog and stream labels use them freely).
++    {"NotoEmoji-Regular.ttf", Script::kSymbol, 950, 250, false},
++    {"NotoSansSymbols2-Regular.ttf", Script::kSymbol, 950, 250, false},
+ };
+ constexpr int kFaceCount = sizeof kFaces / sizeof kFaces[0];
+ constexpr int kJapanese = 0, kChinese = 1;
+@@ -101,6 +104,10 @@ std::uint32_t next_codepoint(const char* text, std::size_t length, std::size_t&
+ }
+ 
+ Script script_of(std::uint32_t c) {
++  if ((c >= 0x2190 && c <= 0x21FF) || (c >= 0x2300 && c <= 0x23FF) || (c >= 0x2460 && c <= 0x24FF) ||
++      (c >= 0x25A0 && c <= 0x27BF) || (c >= 0x2900 && c <= 0x297F) || (c >= 0x2B00 && c <= 0x2BFF) ||
++      (c >= 0x1F000 && c <= 0x1FAFF) || c == 0x203C || c == 0x2049 || c == 0x2139 || c == 0x3030 || c == 0x303D)
++    return Script::kSymbol;
+   if ((c >= 0x0900 && c <= 0x0963) || (c >= 0x0966 && c <= 0x097F) || (c >= 0xA8E0 && c <= 0xA8FF) ||
+       (c >= 0x1CD0 && c <= 0x1CFF))
+     return Script::kDevanagari;
+diff --git a/runtime/js/focus/scroll-frame.js b/runtime/js/focus/scroll-frame.js
+index f24d456..6c82721 100644
+--- a/runtime/js/focus/scroll-frame.js
++++ b/runtime/js/focus/scroll-frame.js
+@@ -42,9 +42,16 @@ export function createFrame(parent) {
+       const {viewport, handle} = frame;
+       if (!viewport || handle == null) return;
+       const [fromX, fromY, maxX, maxY] = NativeUI.scrollTo(handle, NaN, NaN);
+-      const margin = Math.round(screen.width * MARGIN);
+-      const x = revealOffset(frame.x, rect.x - viewport.x, rect.width, viewport.width, maxX, margin);
+-      const y = anchor && !frame.props.horizontal
++      // `revealMargin` (logical px) overrides the margin; `revealAlign="start"` puts the focused
++      // element at the start of the viewport on the scroll axis, as TV rails do, instead of moving least.
++      const margin = Math.round(screen.width * (frame.props.revealMargin != null ? frame.props.revealMargin / 1280 : MARGIN));
++      const alignStart = frame.props.revealAlign === 'start';
++      const x = alignStart && frame.props.horizontal
++        ? Math.min(Math.max(rect.x - viewport.x - margin, 0), maxX)
++        : revealOffset(frame.x, rect.x - viewport.x, rect.width, viewport.width, maxX, margin);
++      const y = alignStart && !frame.props.horizontal
++        ? Math.min(Math.max((anchor ? anchor.y : rect.y) - viewport.y - margin, 0), maxY)
++        : anchor && !frame.props.horizontal
+         ? anchorOffset(frame.y, rect.y - viewport.y, rect.height, anchor.y - viewport.y, viewport.height, maxY, margin)
+         : revealOffset(frame.y, rect.y - viewport.y, rect.height, viewport.height, maxY, margin);
+       if (x === frame.x && y === frame.y) return;
+diff --git a/runtime/js/focus/scroll.js b/runtime/js/focus/scroll.js
+index e2371f7..9a87312 100644
+--- a/runtime/js/focus/scroll.js
++++ b/runtime/js/focus/scroll.js
+@@ -20,7 +20,7 @@ export const ScrollView = forwardRef((props, ref) => {
+   frame.props = props;
+   frame.forwardedRef = ref;
+   useLayoutEffect(() => () => frame.stop(), []);
+-  const {children, onScrollTarget, ...rest} = props;
++  const {children, onScrollTarget, revealAlign, revealMargin, ...rest} = props;
+   return createElement(HostScrollView, {...rest, ref: frame.ref, onLayout: frame.onLayout, onScroll: frame.onScroll},
+     createElement(FrameContext.Provider, {value: frame}, children));
+ });
+diff --git a/tools/common.py b/tools/common.py
+index a132408..884b9f8 100644
+--- a/tools/common.py
++++ b/tools/common.py
+@@ -169,6 +169,9 @@ def app_config(app, config=None):
+         raise ValueError("networking must be a boolean")
+     if config.get("networking") and config.get("filesystemAccess", "sandbox") != "console":
+         raise ValueError('networking requires filesystemAccess: "console" for the PS5 native transport')
++    intrinsics = config.get("jsIntrinsics", [])
++    if not isinstance(intrinsics, list) or not set(intrinsics) <= set(JS_INTRINSICS):
++        raise ValueError(f"jsIntrinsics must list names from: {', '.join(JS_INTRINSICS)}")
+     resource_files(app, config)
+     from text_fonts import SCRIPTS
+     fonts = config.get("textFonts", [])
+@@ -180,13 +183,18 @@ def app_config(app, config=None):
+     return app, config
+ 
+ 
++# Optional QuickJS built-ins (Embedded React ER_JS_INTRINSIC_*), off by default to save heap.
++JS_INTRINSICS = {"date": 1 << 0, "proxy": 1 << 1}
++
++
+ def generated_config(config, directory):
+     directory.mkdir(parents=True, exist_ok=True)
+     definitions = {"WIDTH": config["render"]["width"], "HEIGHT": config["render"]["height"],
+                    "SURFACE_WIDTH": config["surface"]["width"], "SURFACE_HEIGHT": config["surface"]["height"],
+                    "TIMEOUT": config["timeoutSeconds"], "NAME": config["name"], "TITLE": config["titleId"],
+                    "CONSOLE_FILESYSTEM": int(config.get("filesystemAccess", "sandbox") == "console"),
+-                   "NETWORKING": int(config.get("networking", False))}
++                   "NETWORKING": int(config.get("networking", False)),
++                   "JS_INTRINSICS": sum(JS_INTRINSICS[name] for name in config.get("jsIntrinsics", []))}
+     (directory / "app_config.hpp").write_text("#pragma once\n" + "".join(
+         f"#define PS5_REACT_{key} {json.dumps(value)}\n" for key, value in definitions.items()))
+ 
+diff --git a/tools/text_fonts.py b/tools/text_fonts.py
+index 6640e49..4e7f892 100644
+--- a/tools/text_fonts.py
++++ b/tools/text_fonts.py
+@@ -49,6 +49,15 @@ SCRIPTS = {
+     # Arabic and Urdu letters, presentation forms and Arabic-Indic digits.
+     "arabic": ("NotoSansArabic-Regular.ttf", lambda: ASCII | span(0x0600, 0x06FF) | span(0x0750, 0x077F) |
+                span(0x08A0, 0x08FF) | span(0xFB50, 0xFDFF) | span(0xFE70, 0xFEFF) | SHAPING),
++    # Monochrome Noto Emoji: pictographs, dingbats, arrows and geometric shapes, as catalog and
++    # stream labels use them (the runtime shaper's kSymbol ranges), with joiners and selectors.
++    # Dingbats, technical and geometric symbols Noto Emoji lacks (stream labels: ⟨ ✎ ▣ ✦ ♬ ◈).
++    "symbols": ("NotoSansSymbols2-Regular.ttf", lambda: ASCII | span(0x2190, 0x21FF) | span(0x2300, 0x23FF) |
++                span(0x2460, 0x24FF) | span(0x25A0, 0x27BF) | span(0x2900, 0x297F) | span(0x2B00, 0x2BFF) |
++                span(0x1F000, 0x1FAFF) | SHAPING),
++    "emoji": ("NotoEmoji-Regular.ttf", lambda: ASCII | span(0x2190, 0x21FF) | span(0x2300, 0x23FF) |
++              span(0x2460, 0x24FF) | span(0x25A0, 0x27BF) | span(0x2900, 0x297F) | span(0x2B00, 0x2BFF) |
++              span(0x1F000, 0x1FAFF) | {0x203C, 0x2049, 0x2139, 0x3030, 0x303D, 0xFE0E, 0xFE0F, 0x20E3} | SHAPING),
+ }
+ 
+ 

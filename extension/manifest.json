@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Send to Ghost Play",
+  "version": "1.0.0",
+  "description": "Plays links, videos and magnet links on Ghost Play on your PS5.",
+  "permissions": ["contextMenus", "storage", "notifications"],
+  "host_permissions": ["http://*/*"],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_title": "Play this page on Ghost Play"},
+  "options_page": "options.html",
+  "icons": {"128": "icon128.png"}
+}

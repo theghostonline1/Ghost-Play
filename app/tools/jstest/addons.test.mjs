@@ -1,0 +1,15 @@
+import * as A from '../../ghost-play/src/data/addons.js';
+const t0 = Date.now();
+const list = await A.installed();
+console.log('installed', list.map(a => a.manifest.name));
+const cats = await A.homeCatalogs();
+console.log('catalogs', cats.length, cats.slice(0, 4).map(c => c.title));
+const top = await A.catalog(cats[0].addon, cats[0].type, cats[0].id);
+console.log('top', top.length, top[0]?.name, !!top[0]?.poster);
+const found = await A.search('blade runner');
+console.log('search', found.length, found.slice(0, 3).map(i => `${i.name} ${i.year} ${i.id}`));
+const m = await A.meta('series', 'tt0944947');
+console.log('meta', m.name, m.videos.length, m.seasons.length, m.cast.slice(0, 2));
+const subs = await A.subtitles('movie', 'tt0083658');
+console.log('subs', subs.length, subs[0]);
+console.log('ms', Date.now() - t0);
