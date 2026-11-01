@@ -9,6 +9,7 @@ import {wallClock} from '../format.js';
 import {focusKey} from './focus.jsx';
 import {TABS, useNav} from './nav.jsx';
 import {MiniPlayer} from '../app/music.jsx';
+import {BackupChip} from './backup_chip.jsx';
 
 const LABELS = {home: 'Home', library: 'Library', sources: 'Sources', search: 'Search', settings: 'Settings'};
 const STEP = 120 + 8;  // w-[120px] tabs, gap-2
@@ -51,6 +52,7 @@ export const TopBar = memo(function TopBar({tab, onSelect}) {
       </FocusScope>
       <View className="flex-1" />
       {DEMO ? <DemoBadge /> : null}
+      <BackupChip />
       <MiniPlayer onOpen={() => nav.push('player', {})} />
       <Clock />
     </View>

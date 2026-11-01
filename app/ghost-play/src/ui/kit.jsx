@@ -13,7 +13,7 @@ import playBadge from '../../assets/play-badge.png';
 export const S = 1920 / 1280;
 export const px = v => Math.round(v * S);
 export const COLOR = {ink: '#100f19', snow: '#f4f2fa', soft: '#d2cee6', muted: '#9f9bb8', accent: '#9f88ff',
-  white: '#ffffff'};
+  white: '#ffffff', good: '#4cc38a'};
 export const LIGHT = '#efeaff';
 export const CONTENT_X = 56;   // the screens' left edge, logical px
 export const CONTENT_Y = 104;  // below the top bar

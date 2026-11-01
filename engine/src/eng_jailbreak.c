@@ -115,6 +115,12 @@ static int attempt(int tenths)
 
 int eng_jailbreak_self(void)
 {
+    /* A /data that opens proves nothing: a sandbox can have /data and /mnt
+     * mounted in and still be chrooted, without /system (the certificate store
+     * the network needs) or the real /dev (the disc drives). So the helper, when
+     * one runs, is always asked for the real root. */
+    if (helper_request())
+        return 1;
     if (eng_jailbreak_is_open()) {
         eng_bt("jailbreak: sandbox already open");
         return 1;

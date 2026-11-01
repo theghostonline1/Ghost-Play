@@ -13,6 +13,7 @@ const char *ca_path() { return nullptr; }
 void platform_log(const char *line) { gp_log("net: %s", line); }
 } // namespace network
 #else
+#include <cerrno>
 #include <unistd.h>
 
 extern "C" {
@@ -31,7 +32,7 @@ constexpr const char *kCaList = "/system/common/cert/CA_LIST.cer";
 
 bool platform_start(std::string &error) {
   if (access(kCaList, R_OK) != 0) {
-    error = "the system certificate store is not readable";
+    error = "the system certificate store is not readable (errno " + std::to_string(errno) + ")";
     return false;
   }
   initialized = sceNetInit() == 0;

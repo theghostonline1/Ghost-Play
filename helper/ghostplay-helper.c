@@ -9,8 +9,11 @@
  * Only when Ghost Play asks: it connects to 127.0.0.1:9089 and sends
  * "unjail <pid>" once it has loaded every system module it needs, and
  * "elevate <pid> <level>" when it starts hand tracking (see elevate()), and
- * "resolve ..." on a firmware it has no export table for (see resolve()).
- * "ping" answers "ok", to see that it is running. Library
+ * "resolve ..." on a firmware it has no export table for (see resolve()), and
+ * "disc" when it reads a disc drive (see disc()), and "statfs <path>" for what
+ * a title may not ask itself (see space()).
+ * "ping" answers "ok", to see that it is running, and "version" "ok <n>", so
+ * a newer Ghost Play can replace an older helper (VERSION). Library
  * loads go through the sandbox's /<random word>/common/lib path, which does
  * not exist under the real root, so a process unjailed while it is still
  * starting fails to start (PRX_PROCESS_STARTUP_FAILURE).
@@ -28,6 +31,8 @@
 #include <string.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/mount.h>
+#include <sys/stat.h>
 #include <sys/sysctl.h>
 #include <unistd.h>
 
@@ -37,6 +42,9 @@
 #define TITLE "PPSA99461"
 #define NAME  "ghostplay-helper"
 #define PORT  9089
+#define VERSION 2   /* 2: disc */
+#define STR(x) #x
+#define TOSTR(x) STR(x)
 
 typedef struct app_info {
     uint32_t app_id;
@@ -170,6 +178,43 @@ static const char *resolve(char *args)
     return reply;
 }
 
+/* Disc drives: cd(4) nodes are 0640 root:operator, and apps run as uid 1.
+ * Ghost Play reads the disc in a drive to play it and to copy it to an image,
+ * so let everyone read them (until the next boot). Nothing else changes. */
+static const char *disc(void)
+{
+    int opened = 0;
+    for (int i = 0; i < 8; i++) {
+        char dev[32];
+        snprintf(dev, sizeof dev, "/dev/cd%d", i);
+        struct stat st;
+        if (stat(dev, &st) != 0)
+            continue;
+        if ((st.st_mode & 0004) || chmod(dev, (st.st_mode & 07777) | 0444) == 0)
+            opened++;
+        else
+            say("%s: chmod failed", dev);
+    }
+    if (opened)
+        say("disc drives readable for Ghost Play (%d)", opened);
+    return opened ? "ok\n" : "fail: no disc drive\n";
+}
+
+/* statfs kills a title that calls it, and Ghost Play needs to know the room on
+ * a drive before it copies a disc there. Answers "ok <free blocks> <block size>
+ * <filesystem> <mounted on>". */
+static const char *space(char *path)
+{
+    static char reply[1400];
+    path[strcspn(path, "\r\n")] = 0;
+    struct statfs sf;
+    if (statfs(path, &sf) != 0)
+        return "fail: statfs\n";
+    snprintf(reply, sizeof reply, "ok %lld %llu %s %s\n", (long long)sf.f_bavail,
+             (unsigned long long)sf.f_bsize, sf.f_fstypename, sf.f_mntonname);
+    return reply;
+}
+
 int main(void)
 {
     signal(SIGPIPE, SIG_IGN);
@@ -216,6 +261,12 @@ int main(void)
         int level = 0;
         if (n >= 4 && !strncmp(line, "ping", 4))
             reply = "ok\n";
+        else if (n >= 7 && !strncmp(line, "version", 7))
+            reply = "ok " TOSTR(VERSION) "\n";
+        else if (n >= 4 && !strncmp(line, "disc", 4))
+            reply = disc();
+        else if (n > 7 && !strncmp(line, "statfs ", 7))
+            reply = space(line + 7);
         else if (n > 0 && sscanf(line, "unjail %d", &pid) == 1)
             reply = unjail(pid);
         else if (n > 0 && sscanf(line, "elevate %d %d", &pid, &level) == 2)

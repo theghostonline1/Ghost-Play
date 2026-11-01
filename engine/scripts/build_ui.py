@@ -70,7 +70,7 @@ def main():
     ui = ENGINE / "ui"
     sources = [
         ui / "gp_ui.cpp", ui / "gp_ui_backend.c", ui / "gp_ui_platform.cpp", ui / "gp_bridge.cpp", ui / "gp_net_platform.cpp",
-        ui / "gp_services.cpp", ui / "gp_vfs.cpp", ui / "gp_iptv.cpp", ui / "gp_torrent.cpp", ui / "gp_companion.cpp", ui / "gp_thumbs.cpp", ui / "gp_disc.cpp",
+        ui / "gp_services.cpp", ui / "gp_vfs.cpp", ui / "gp_iptv.cpp", ui / "gp_torrent.cpp", ui / "gp_companion.cpp", ui / "gp_thumbs.cpp", ui / "gp_disc.cpp", ui / "gp_drive.c",
         REACT / "native/shared/host_api.cpp", REACT / "native/shared/js_heap.cpp", REACT / "native/shared/input_script.cpp",
         REACT / "native/shared/network.cpp", REACT / "native/shared/network_api.cpp",
         REACT / "native/shared/image_loader.cpp", REACT / "native/shared/image_api.cpp",

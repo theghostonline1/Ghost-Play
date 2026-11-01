@@ -195,6 +195,7 @@ done < <(LC_ALL=C ls -1 "${STUBDIR}"/*.so | LC_ALL=C sort)
 link_app() {
     "${LLD}" -T "${NATIVE}/ps5-pie.ld" --eh-frame-hdr \
         --version-script "${NATIVE}/app-symbols.map" --exclude-libs=ALL --error-limit=0 \
+        --wrap=fcntl --wrap=getfsstat --wrap=statfs \
         -L "${BUILD}/obj" -e _start -o "${BUILD}/llvm-pie.elf" \
         "${RUNTIME_OBJS[@]}" "${OBJS[@]}" "${UI_OBJS[@]}" "$@" "${PRX_STUB_SOS[@]}" \
         --start-group "${UI_ARCHIVES[@]}" "${ARCHIVES[@]}" --end-group "${CXX_RUNTIME[@]}" \

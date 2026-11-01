@@ -30,6 +30,12 @@ const BAR_W = 1280 - 2 * 56;  // the seek bar's width, logical px
 
 /** Opens the player for a chosen copy of a title. */
 export async function beginPlayback(nav, target, options = {}) {
+  // A DVD or Blu-ray goes to its title list, however it was reached (Play on a title, Copies).
+  const {stream, meta} = target;
+  if (stream?.disc || /\.iso$/i.test(stream?.url || '')) {
+    nav.push('disc', {entry: {name: meta?.name || stream.label, url: stream.url}, source: {name: stream.addonName}});
+    return;
+  }
   openPlayer(target, options);
   nav.push('player', {});
 }

@@ -8,6 +8,7 @@ import {useNav} from '../ui/nav.jsx';
 import {focusKey} from '../ui/focus.jsx';
 import {loadSources, accountState} from '../data/engine.js';
 import {addTorrent, removeSource} from '../data/sources.js';
+import {driveState, driveTag, useBackup} from '../data/discs.js';
 import {appEvents, toast} from '../app/events.js';
 import {askText} from './keyboard.jsx';
 import {playFile} from '../app/player.jsx';
@@ -57,6 +58,21 @@ export function SourcesScreen({hide, covered}) {
   const nav = useNav();
   const [groups, setGroups] = useState(null);
   const reload = useCallback(() => { loadSources().then(setGroups).catch(() => setGroups([])); }, []);
+  // A drive's tile says what disc is in it: the drive is asked (nothing read off the disc) whenever the
+  // screen shows, and again every few seconds while it stays in view.
+  const [drives, setDrives] = useState({});
+  const backup = useBackup();
+  useEffect(() => {
+    if (!groups || hide || covered) return undefined;
+    const tiles = groups.flatMap(group => group.items).filter(source => source.kind === 'disc' && source.path);
+    if (!tiles.length) return undefined;
+    let live = true;
+    const ask = () => tiles.forEach(tile => driveState(tile.path, true)
+      .then(drive => { if (live) setDrives(now => ({...now, [tile.id]: drive})); }).catch(() => {}));
+    ask();
+    const id = setInterval(ask, 5000);
+    return () => { live = false; clearInterval(id); };
+  }, [groups, hide, covered]);
   useEffect(() => { reload(); }, [reload]);
   useEffect(() => appEvents.on('sources', reload), [reload]);
   useEffect(() => appEvents.on('accounts', reload), [reload]);
@@ -87,6 +103,7 @@ export function SourcesScreen({hide, covered}) {
       });
     }
     else if (source.kind === 'add') nav.push('add-source', {});
+    else if (source.kind === 'disc' && source.path) nav.push('drive', {source});
     else if (source.kind === 'disc') toast('No disc in the drive');
   }, [nav]);
 
@@ -112,7 +129,11 @@ export function SourcesScreen({hide, covered}) {
             <View className="gap-[22px] pb-[260px]" style={{paddingLeft: px(LEFT), paddingTop: px(LIFT)}}>
               {groups.map(group => (
                 <Group key={group.key} title={group.title} count={group.items.length}>
-                  {group.items.map(source => <SourceTile key={source.id} source={source} onPress={() => open(source)} onFocusTile={onFocusTile} />)}
+                  {group.items.map(source => {
+                    const tagged = source.kind === 'disc' && source.path
+                      ? {...source, tag: driveTag(drives[source.id] || null, backup) || 'Disc drive'} : source;
+                    return <SourceTile key={source.id} source={tagged} onPress={() => open(tagged)} onFocusTile={onFocusTile} />;
+                  })}
                 </Group>
               ))}
             </View>

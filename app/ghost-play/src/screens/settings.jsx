@@ -215,18 +215,21 @@ function RemoteRows() {
     load();
     return appEvents.on('companion-changed', load);
   }, []);
+  // The switch shows the server, not the saved choice, so a press on a server that failed to start
+  // tries again instead of saving "off".
+  const on = p.companion !== false && Boolean(info?.on);
   const toggle = () => {
-    const on = p.companion === false;
-    savePrefs({companion: on});
-    setInfo(startCompanion(on));
+    savePrefs({companion: !on});
+    const now = startCompanion(!on);
+    setInfo(now);
+    if (!on && now?.error) toast(`The companion did not start: ${now.error}`, {error: true});
   };
-  const on = p.companion !== false && info?.on;
   return (
     <>
       <PressRow title="Phone and PC companion" on={on} onPress={toggle} />
       {on ? (
         <View className="flex-row gap-[22px] p-[20px] rounded-2xl bg-panel" style={{width: px(ROWS_W)}}>
-          <Image source={{uri: info.qr}} className="rounded-xl" style={{width: px(150), height: px(150)}} />
+          {info.qr ? <Image source={info.qr} className="rounded-xl" style={{width: px(150), height: px(150)}} /> : null}
           <View className="flex-1 gap-[10px] justify-center">
             <Text className="font-heavy text-[22px] text-snow">{info.address}</Text>
             <Text className="font-mid text-[15px] text-soft">Open it in a browser on your phone or PC, or scan the code.</Text>
@@ -245,7 +248,7 @@ function RemoteRows() {
 function AboutRows() {
   return (
     <>
-      <PressRow title="Ghost Play" value={DEMO ? '1.0.0 · demo engine' : '1.0.0'} />
+      <PressRow title="Ghost Play" value={DEMO ? '1.1.0 · demo engine' : '1.1.0'} />
       <View className="px-[22px] py-[16px] gap-[6px] rounded-2xl bg-panel" style={{width: px(ROWS_W)}}>
         <Text className="font-semi text-[16px] text-snow">Credits</Text>
         <Text className="font-inter text-[13px] leading-[20px] text-soft">

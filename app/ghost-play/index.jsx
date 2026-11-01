@@ -21,6 +21,7 @@ import {KeyboardScreen} from './src/screens/keyboard.jsx';
 import {FormScreen} from './src/screens/form.jsx';
 import {GuideScreen} from './src/screens/guide.jsx';
 import {DiscScreen} from './src/screens/disc.jsx';
+import {DriveScreen} from './src/screens/drive.jsx';
 import {MenuHost} from './src/app/menus.jsx';
 import {CompanionHost} from './src/app/companion.jsx';
 import {PlayerScreen} from './src/app/player.jsx';
@@ -31,7 +32,7 @@ import {prefs} from './src/settings.js';
 const SCREENS = {
   home: HomeScreen, search: SearchScreen, library: LibraryScreen, sources: SourcesScreen, settings: SettingsScreen,
   details: DetailsScreen, streams: StreamsScreen, browse: BrowseScreen, signin: SignInScreen,
-  'add-source': AddSourceScreen, player: PlayerScreen, keyboard: KeyboardScreen, form: FormScreen, guide: GuideScreen, disc: DiscScreen,
+  'add-source': AddSourceScreen, player: PlayerScreen, keyboard: KeyboardScreen, form: FormScreen, guide: GuideScreen, disc: DiscScreen, drive: DriveScreen,
 };
 
 // A light tick on every move and a firmer one on a press, as Game Updater and LZ4 do.

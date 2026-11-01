@@ -26,6 +26,8 @@ torrents in one app, with 4K HDR decoded on the console's own video hardware.
 - Playlists (M3U, PLS, XSPF) and music with cover art, a queue, shuffle and repeat
 - DVD and Blu-ray folders and ISOs, played by title (experimental, no disc
   menus yet). Blu-ray needs your own `KEYDB.cfg`, no keys come with it
+- Discs in the PS5's drive or a USB drive: play them and back them up to an
+  ISO or `.m2ts` (experimental, see [Disc backups](#disc-backups))
 
 **Online**
 - Stremio addons
@@ -69,6 +71,25 @@ For Blu-ray, put your own `KEYDB.cfg` in `/data/ghostplay/aacs/`.
 | Triangle | search (subtitles while playing) |
 | Square or Options | more for the focused item (audio while playing) |
 | R1 while paused | next frame |
+
+## Disc backups
+
+Experimental. So far it's been tested on the console with a PS5 game disc and with
+encrypted test images, not with a retail movie disc. Whether the PS5's drive hands over
+a 4K disc's protected video hasn't been tried yet. If it won't, the backup stops and
+tells you. Let me know how it goes with yours.
+
+Open Sources > Disc drive, then Back up:
+
+- **Whole disc (.iso)** is an exact copy, still encrypted. You don't need keys to make
+  it, and it plays in Ghost Play with your `KEYDB.cfg`.
+- **Main feature or another title (.m2ts)** is decrypted with your `KEYDB.cfg`, with every
+  audio and subtitle track. You can do this from an ISO later too.
+
+Backups go in a `Discs` folder on a USB drive or internal storage. Use exFAT, FAT32 can't
+hold files over 4 GB. The drive reads at 20 to 40 MB/s, so a 66 GB disc takes about 40
+minutes. If a backup gets cut short, back up the same disc to the same place and it
+carries on.
 
 ## Browser extension
 

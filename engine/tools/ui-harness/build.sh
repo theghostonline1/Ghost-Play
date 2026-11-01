@@ -28,7 +28,7 @@ for src in "${HERE}/harness.cpp" "${HERE}/mac_shims.cpp" "${ENGINE}/ui/gp_bridge
     clang++ -std=c++20 -O2 -w -DGP_HARNESS=1 -DGP_HARNESS_FONTS="\"${BUILD}/generated/fonts\"" ${DEFINES} "${INC[@]}" -c "${src}" -o "${o}"
     objs+=("${o}")
 done
-for src in "${ENGINE}/ui/gp_ui_backend.c" "${BUILD}/generated/assets.generated.c" "${BUILD}/generated/sounds.generated.c" "${TP}/src/dht/dht.c" "${ENGINE}/src/qrcodegen.c" "${ENGINE}/engine/media/src/eng_audio_fx.c" \
+for src in "${ENGINE}/ui/gp_ui_backend.c" "${ENGINE}/ui/gp_drive.c" "${BUILD}/generated/assets.generated.c" "${BUILD}/generated/sounds.generated.c" "${TP}/src/dht/dht.c" "${ENGINE}/src/qrcodegen.c" "${ENGINE}/engine/media/src/eng_audio_fx.c" \
            "${ENGINE}/engine/addons/src/cJSON.c"; do
     o="${OUT}/obj/$(basename "${src}").o"
     clang -std=c11 -O2 -w ${DEFINES} "${INC[@]}" -c "${src}" -o "${o}"

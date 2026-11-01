@@ -2,6 +2,8 @@
 #include "gp_bridge.h"
 #include "gp_services.h"
 #include "gp_companion.h"
+#include "gp_disc.h"
+#include "gp_drive.h"
 #include "eng_audio_fx.h"
 
 extern "C" {
@@ -185,6 +187,17 @@ std::string sources() {
     if (!is_dir(r.path) || list_names(r.path).empty()) continue;
     out += std::string(first ? "" : ",") + "{\"id\":" + quote(r.path) + ",\"path\":" + quote(r.path) + ",\"name\":" +
            quote(r.name) + ",\"icon\":" + quote(r.icon) + ",\"kind\":\"files\"}";
+    first = false;
+  }
+  // Disc drives (the PS5's own, then USB ones): what is in one is disc.drive's to say, off this thread.
+  char nodes[8][GP_DRIVE_PATH];
+  std::vector<std::string> drives(nodes, nodes + gp_drive_list(nodes, 8));
+  const std::string stand_in = gp_disc_stand_in();
+  if (!stand_in.empty()) drives.push_back(stand_in);
+  for (const std::string &dev : drives) {
+    const bool own = dev == "/dev/cd0" || dev.rfind("/dev/", 0) != 0;
+    out += std::string(first ? "" : ",") + "{\"id\":" + quote(dev) + ",\"path\":" + quote(dev) + ",\"name\":" +
+           quote(own ? "Disc drive" : "USB disc drive") + ",\"icon\":\"disc\",\"kind\":\"disc\"}";
     first = false;
   }
   return out + "]";
@@ -411,7 +424,7 @@ std::string handle(const std::string &name, const cJSON *args) {
     return "{}";
   }
   if (name == "player.refresh120") { eng_agc_runtime_set_120hz(num(args, "on", 0) != 0); return "{}"; }
-  if (name == "companion.start") return gp_companion_start() ? gp_companion_info() : "{\"error\":\"the companion port is busy\"}";
+  if (name == "companion.start") { gp_companion_start(); return gp_companion_info(); }
   if (name == "companion.stop") { gp_companion_stop(); return gp_companion_info(); }
   if (name == "companion.info") return gp_companion_info();
   if (name == "companion.poll") return gp_companion_poll();

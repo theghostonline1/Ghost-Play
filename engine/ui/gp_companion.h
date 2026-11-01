@@ -5,6 +5,6 @@
 
 bool gp_companion_start();
 void gp_companion_stop();
-std::string gp_companion_info();   // {"on","url","address","pin","qr","paired"}
+std::string gp_companion_info();   // {"on","url","address","pin","qr","paired","error"}
 std::string gp_companion_poll();   // the events since the last poll, as a JSON array
 void gp_companion_set_title(const std::string &title);

@@ -1,7 +1,6 @@
 // Ghost Play's companion server on the console, port 7961 (libmicrohttpd):
 //  - the phone/PC page (gp_companion_page.h) once paired with the 4-digit code shown on the TV:
 //    a remote, typing into the TV's keyboard, links and magnets to play, subtitles to add;
-//  - /qr.bmp, the page's address with the code, for the TV to show as a QR code;
 //  - a DLNA renderer (UPnP AV MediaRenderer): SSDP on UDP 1900 and AVTransport/RenderingControl/
 //    ConnectionManager over SOAP, so phones and PCs can cast to Ghost Play.
 // The interface collects what arrives with companion.poll (gp_bridge.cpp) and acts on it.
@@ -18,6 +17,7 @@
 #include <unistd.h>
 
 #include <atomic>
+#include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -27,7 +27,9 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <vector>
 
+#include "er_scene.h"
 #include "gp_companion_page.h"
 
 extern "C" {
@@ -51,6 +53,10 @@ std::mutex g_lock;
 std::deque<std::string> g_events;  // JSON objects for the interface
 std::set<std::string> g_tokens;
 std::string g_pin, g_uuid, g_ip, g_title;
+std::mutex g_why_lock;  // its own: libmicrohttpd can log while a request handler holds g_lock
+std::string g_why;      // why the server last failed to start
+std::string g_qr_name;  // the QR code's image, and its pixels (publish_qr)
+std::vector<uint32_t> g_qr_pixels;
 MHD_Daemon *g_daemon = nullptr;
 std::atomic<bool> g_ssdp_running{false};
 int g_volume = 100;
@@ -134,36 +140,30 @@ std::string persistent_uuid() {
 
 // --- the QR code, as a 24-bit BMP the interface's Image can show ------------------------------
 
-std::string qr_bmp(const std::string &text) {
+// The QR code the TV shows, the page's address with the pairing code. It is registered with the
+// renderer directly for <Image source={name}>, which needs neither HTTP nor the image loader (no BMP
+// there, and no network stack is needed for something this close). A new code gets a new name, so
+// no scaled copy of the old one can stay on screen; the old one only goes while the panel is hidden,
+// which it is here: this runs when the server starts, on the interface's thread.
+void publish_qr(const std::string &text) {
   uint8_t qr[qrcodegen_BUFFER_LEN_MAX], temp[qrcodegen_BUFFER_LEN_MAX];
   if (!qrcodegen_encodeText(text.c_str(), temp, qr, qrcodegen_Ecc_MEDIUM, qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX,
                             qrcodegen_Mask_AUTO, true))
-    return "";
+    return;
   const int size = qrcodegen_getSize(qr), scale = 8, border = 4;
   const int w = (size + border * 2) * scale;
-  const int row = (w * 3 + 3) & ~3;
-  std::string bmp(54 + row * w, '\0');
-  auto put32 = [&](int at, uint32_t v) { memcpy(&bmp[at], &v, 4); };
-  bmp[0] = 'B';
-  bmp[1] = 'M';
-  put32(2, static_cast<uint32_t>(bmp.size()));
-  put32(10, 54);
-  put32(14, 40);
-  put32(18, static_cast<uint32_t>(w));
-  put32(22, static_cast<uint32_t>(w));
-  bmp[26] = 1;
-  bmp[28] = 24;
-  put32(34, static_cast<uint32_t>(row * w));
+  std::vector<uint32_t> pixels(static_cast<size_t>(w) * w);
   for (int y = 0; y < w; y++) {
     for (int x = 0; x < w; x++) {
-      const int mx = x / scale - border, my = (w - 1 - y) / scale - border;  // BMP rows go bottom up
+      const int mx = x / scale - border, my = y / scale - border;
       const bool dark = mx >= 0 && my >= 0 && mx < size && my < size && qrcodegen_getModule(qr, mx, my);
-      const char v = dark ? 0x10 : static_cast<char>(0xff);
-      char *px = &bmp[54 + y * row + x * 3];
-      px[0] = px[1] = px[2] = v;
+      pixels[static_cast<size_t>(y) * w + x] = dark ? 0xff101010u : 0xffffffffu;
     }
   }
-  return bmp;
+  if (!g_qr_name.empty()) er_image_unload(g_qr_name.c_str());
+  g_qr_pixels = std::move(pixels);  // the renderer reads these for as long as the name is registered
+  g_qr_name = "companion-qr-" + g_pin;
+  if (!er_image_load_argb(g_qr_name.c_str(), g_qr_pixels.data(), w, w, true)) g_qr_name.clear();
 }
 
 // --- DLNA renderer ----------------------------------------------------------------------------
@@ -456,14 +456,6 @@ MHD_Result handle(void *, MHD_Connection *c, const char *url, const char *method
   const std::string path = url, verb = method;
   const std::string &body = req->body;
   if (path == "/" && verb == "GET") return reply(c, 200, kCompanionPage, "text/html; charset=utf-8");
-  if (path == "/qr.bmp") {
-    std::string pin;
-    {
-      std::lock_guard<std::mutex> lock(g_lock);
-      pin = g_pin;
-    }
-    return reply(c, 200, qr_bmp("http://" + g_ip + ":" + std::to_string(kPort) + "/?pin=" + pin), "image/bmp");
-  }
   if (path == "/api/pair" && verb == "POST") {
     std::lock_guard<std::mutex> lock(g_lock);
     if (json_field(body, "pin") != g_pin) return reply(c, 403, "{\"error\":\"wrong code\"}", "application/json");
@@ -542,6 +534,16 @@ void completed(void *, MHD_Connection *, void **state, MHD_RequestTerminationCod
   *state = nullptr;
 }
 
+// libmicrohttpd's own words go to the engine log; the last ones say why a start failed.
+void server_log(void *, const char *format, va_list args) {
+  char line[256];
+  vsnprintf(line, sizeof line, format, args);
+  line[strcspn(line, "\n")] = 0;
+  gp_log("companion: %s", line);
+  std::lock_guard<std::mutex> lock(g_why_lock);
+  g_why = line;
+}
+
 } // namespace
 
 bool gp_companion_start() {
@@ -553,15 +555,21 @@ bool gp_companion_start() {
     snprintf(pin, sizeof pin, "%04u", arc4random_uniform(10000));
     g_pin = pin;
   }
+  {
+    std::lock_guard<std::mutex> lock(g_why_lock);
+    g_why.clear();
+  }
   g_ip = local_ip();
   g_uuid = persistent_uuid();
   g_daemon = MHD_start_daemon(MHD_USE_INTERNAL_POLLING_THREAD | MHD_USE_ERROR_LOG, kPort, nullptr, nullptr, &handle, nullptr,
+                              MHD_OPTION_EXTERNAL_LOGGER, &server_log, nullptr,
                               MHD_OPTION_NOTIFY_COMPLETED, &completed, nullptr, MHD_OPTION_CONNECTION_TIMEOUT, 30u,
                               MHD_OPTION_THREAD_STACK_SIZE, static_cast<size_t>(256 * 1024), MHD_OPTION_END);
   if (!g_daemon) {
-    gp_log("companion: port %d busy", kPort);
+    gp_log("companion: no server on port %d", kPort);
     return false;
   }
+  publish_qr("http://" + g_ip + ":" + std::to_string(kPort) + "/?pin=" + g_pin);
   g_ssdp_running = true;
   std::thread(ssdp_loop).detach();
   gp_log("companion: http://%s:%d/ code %s", g_ip.c_str(), kPort, g_pin.c_str());
@@ -576,10 +584,11 @@ void gp_companion_stop() {
 
 std::string gp_companion_info() {
   std::lock_guard<std::mutex> lock(g_lock);
+  std::lock_guard<std::mutex> why_lock(g_why_lock);
   return std::string("{\"on\":") + (g_daemon ? "true" : "false") + ",\"url\":" + quote("http://" + g_ip + ":" + std::to_string(kPort)) +
          ",\"address\":" + quote(g_ip + ":" + std::to_string(kPort)) + ",\"pin\":" + quote(g_pin) +
-         ",\"qr\":" + quote("http://127.0.0.1:" + std::to_string(kPort) + "/qr.bmp?v=" + g_pin) +
-         ",\"paired\":" + std::to_string(g_tokens.size()) + "}";
+         ",\"qr\":" + quote(g_qr_name) +
+         ",\"paired\":" + std::to_string(g_tokens.size()) + ",\"error\":" + quote(g_daemon ? "" : g_why) + "}";
 }
 
 std::string gp_companion_poll() {

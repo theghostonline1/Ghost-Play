@@ -12,6 +12,9 @@
 #include "eng_boot_log.h"
 #include "eng_boot_trace.h"
 
+#include <errno.h>
+#include <sys/param.h>
+#include <sys/mount.h>
 #include <fcntl.h>
 #include <pthread.h>
 #include <time.h>
@@ -52,6 +55,7 @@ int sceKernelLoadStartModule(const char *path, size_t argc, const void *argv, ui
 int sceKernelDlsym(int handle, const char *name, void **addr);
 
 #define HELPER_PORT 9089
+#define HELPER_VERSION 2   /* the copy in /app0 (VERSION in helper/ghostplay-helper.c) */
 
 static int (*sceShellCoreUtilExitApp)(void);
 
@@ -140,14 +144,29 @@ static int helper_answers(void)
     return gp_helper_ask("ping\n", reply, sizeof reply) == 0 && !strncmp(reply, "ok", 2);
 }
 
+/* The running helper's version, 1 for one older than the question, 0 for none. */
+static int helper_version(void)
+{
+    char reply[32];
+    if (!helper_answers())
+        return 0;
+    if (gp_helper_ask("version\n", reply, sizeof reply) != 0)
+        return 1;
+    return !strncmp(reply, "ok ", 3) ? atoi(reply + 3) : 1;
+}
+
 /* The copy in /app0 goes to the ELF loader, which runs what it reads; the
- * connection stays open until the helper answers. */
+ * connection stays open until the helper answers. An older helper (an earlier
+ * Ghost Play left it running) is replaced: the new copy stops it. */
 int gp_helper_start(void)
 {
-    if (helper_answers()) {
+    const int running = helper_version();
+    if (running >= HELPER_VERSION) {
         eng_bt("ghostplay: helper is running");
         return 0;
     }
+    if (running)
+        eng_bt("ghostplay: helper %d is running, replacing it with %d", running, HELPER_VERSION);
     const int elf = open("/app0/ghostplay-helper.elf", O_RDONLY);
     if (elf < 0) {
         eng_bt("ghostplay: no /app0/ghostplay-helper.elf");
@@ -176,14 +195,14 @@ int gp_helper_start(void)
     int up = 0;
     for (int i = 0; sent && i < 40 && !up; i++) {   /* up to 10 s */
         usleep(250 * 1000);
-        up = helper_answers();
+        up = helper_version() >= HELPER_VERSION;
     }
     if (sk >= 0)
         close(sk);
     eng_bt("ghostplay: helper %s", up ? "started through the ELF loader"
                                      : sent ? "sent to the ELF loader, but it does not answer"
                                             : "not started (no ELF loader on port 9021)");
-    return up ? 0 : -1;
+    return up || running ? 0 : -1;
 }
 
 /* The helper's answer for one export of a loaded module, by its NID. */
@@ -302,4 +321,71 @@ void gp_watchdog_start(void)
     if (pthread_create(&t, &attr, watchdog, NULL) == 0)
         pthread_detach(t);
     pthread_attr_destroy(&attr);
+}
+
+/* -- fcntl -------------------------------------------------------------------- */
+
+/*
+ * The console refuses a title two things libraries ask of fcntl (measured in a
+ * title by OpenNOW's probe): F_SETFD fails with EINVAL, and F_SETFL with
+ * O_NONBLOCK fails on a socket, whose own switch is SO_NBIO. The SDK's pipe2 gives
+ * up on the first, and libmicrohttpd cannot start without its wake-up pipe, so the
+ * companion and the thumbnail server never came up. Linked with --wrap=fcntl
+ * (scripts/build.sh), so every library's fcntl lands here. A title never execs,
+ * which leaves close-on-exec meaningless.
+ */
+#define SO_NBIO 0x1200
+
+int __real_fcntl(int fd, int cmd, ...);
+
+int __wrap_fcntl(int fd, int cmd, ...)
+{
+    va_list ap;
+    va_start(ap, cmd);
+    const long arg = va_arg(ap, long);
+    va_end(ap);
+    const int r = __real_fcntl(fd, cmd, arg);
+    if (r != -1)
+        return r;
+    if (cmd == F_SETFD && errno == EINVAL)
+        return 0;
+    if (cmd == F_SETFL) {
+        const int saved = errno;
+        const int on = (arg & O_NONBLOCK) != 0;
+        if (setsockopt(fd, SOL_SOCKET, SO_NBIO, &on, sizeof on) == 0)
+            return 0;
+        errno = saved;
+    }
+    return r;
+}
+
+/* getfsstat from a title dies at once (SYSTEM_ILLEGAL_FUNCTION_CALL), and
+ * libbluray calls it on every disc image and drive it opens, only to tidy the
+ * path into a mount point. An error sends it on with the path it was given.
+ * Linked with --wrap=getfsstat (scripts/build.sh). */
+int __wrap_getfsstat(void *buf, long size, int mode)
+{
+    (void)buf, (void)size, (void)mode;
+    errno = ENOSYS;
+    return -1;
+}
+
+/* statfs dies the same way, and the room on a drive is worth knowing before a
+ * disc is copied there, so the helper asks instead: linked with --wrap=statfs. */
+int __wrap_statfs(const char *path, struct statfs *out)
+{
+    char req[1100], reply[1400], type[32], on[1100];
+    unsigned long long avail, bsize;
+    snprintf(req, sizeof req, "statfs %s\n", path);
+    if (gp_helper_ask(req, reply, sizeof reply) != 0 ||
+        sscanf(reply, "ok %llu %llu %31s %1099[^\n]", &avail, &bsize, type, on) != 4) {
+        errno = ENOSYS;
+        return -1;
+    }
+    memset(out, 0, sizeof *out);
+    out->f_bavail = (int64_t)avail;
+    out->f_bsize = bsize;
+    snprintf(out->f_fstypename, sizeof out->f_fstypename, "%s", type);
+    snprintf(out->f_mntonname, sizeof out->f_mntonname, "%s", on);
+    return 0;
 }

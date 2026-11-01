@@ -188,6 +188,11 @@ extern "C" int gp_ui_init(void) {
   // PS5 React's network transport, remote images (cached under /data/ghostplay/cache) and sounds.
   images::set_cache_bytes(48u << 20);
   const bool net = network::start();
+  if (!net) {
+    std::string why;  // a refused request carries the reason the transport did not start
+    network::enqueue({}, why);
+    gp_log("ui: network failed: %s", why.c_str());
+  }
   gp_log("ui: network=%d images=%d sound=%d", net, net && ps5_react_start_images(), ps5_react_start_sound());
   ErRuntimeConfig config = {};
   config.screen_width = GP_UI_W;
