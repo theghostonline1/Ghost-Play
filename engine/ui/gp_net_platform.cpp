@@ -14,6 +14,7 @@ void platform_log(const char *line) { gp_log("net: %s", line); }
 } // namespace network
 #else
 #include <cerrno>
+#include <fcntl.h>
 #include <unistd.h>
 
 extern "C" {
@@ -31,10 +32,14 @@ constexpr const char *kCaList = "/system/common/cert/CA_LIST.cer";
 } // namespace
 
 bool platform_start(std::string &error) {
-  if (access(kCaList, R_OK) != 0) {
+  // Opened, not asked: access() is refused to a title (EPERM) whatever the file, which kept the network
+  // (and every remote image) off on the console.
+  const int ca = open(kCaList, O_RDONLY);
+  if (ca < 0) {
     error = "the system certificate store is not readable (errno " + std::to_string(errno) + ")";
     return false;
   }
+  close(ca);
   initialized = sceNetInit() == 0;
   pool = sceNetPoolCreate("ghostplay-http", 1024 * 1024, 0);
   if (pool < 0) {

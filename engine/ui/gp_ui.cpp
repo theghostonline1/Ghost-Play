@@ -3,6 +3,7 @@
 #include "image_loader.hpp"
 #include "network.hpp"
 #include "text_shaper.hpp"
+#include <sys/stat.h>
 #include <unistd.h>
 #include "gp_ui.h"
 #include "gp_ui_backend.h"
@@ -210,11 +211,17 @@ extern "C" int gp_ui_init(void) {
   }
   er_register_assets();
   // Fonts for text the baked ones cannot draw, packaged in the title folder. Fonts load on first use,
-  // after the helper has changed the process root, so the path is the sandbox's real one when it exists.
-  static const char *const kFonts[] = {"/mnt/sandbox/PPSA99461_000/app0/fonts", "/app0/fonts"};
+  // after the helper has changed the process root: /app0 is gone then and /mnt/sandbox is root's only
+  // (0770), so the title folder is looked for where ShadowMount+ installs from.
+  static const char *const kFonts[] = {
+      "/data/homebrew/PPSA99461/fonts", "/mnt/ext1/homebrew/PPSA99461/fonts", "/mnt/ext0/homebrew/PPSA99461/fonts",
+      "/mnt/usb0/homebrew/PPSA99461/fonts", "/mnt/usb1/homebrew/PPSA99461/fonts", "/mnt/usb2/homebrew/PPSA99461/fonts",
+      "/mnt/usb3/homebrew/PPSA99461/fonts", "/mnt/sandbox/PPSA99461_000/app0/fonts", "/app0/fonts"};
   for (const char *dir : kFonts) {
-    if (access(dir, R_OK) != 0) continue;
+    struct stat st;   // not access(): a title gets EPERM from it for any path
+    if (stat(dir, &st) != 0 || !S_ISDIR(st.st_mode)) continue;
     text_shaper::install(dir, [](const char *line) { gp_log("ui: %s", line); });
+    gp_log("ui: fonts from %s", dir);
     break;
   }
   if (!er_runtime_load_source(proof_bundle, proof_bundle_length, "app.jsx.bundle")) {

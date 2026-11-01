@@ -20,9 +20,15 @@ function save(addons) { write('addons', addons); }
 /** The installed addons with their manifests, defaults fetched on first use. */
 export async function installed() {
   let addons = list();
-  if (!read('addons', null)) {
-    addons = (await pool(DEFAULTS.map(url => () => fetchManifest(url)))).filter(Boolean);
-    save(addons);
+  // The defaults are fetched until they have arrived once. A first start without the network (every 1.0.0
+  // on the console, which never had it) saved an empty list, and that kept Cinemeta out for good.
+  if (!read('addons', null) || (!addons.length && !read('addons-defaults', false))) {
+    const fetched = (await pool(DEFAULTS.map(url => () => fetchManifest(url)))).filter(Boolean);
+    if (fetched.length) {
+      addons = fetched;
+      save(addons);
+      write('addons-defaults', true);
+    }
   }
   return addons;
 }

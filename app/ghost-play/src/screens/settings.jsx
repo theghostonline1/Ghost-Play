@@ -248,7 +248,7 @@ function RemoteRows() {
 function AboutRows() {
   return (
     <>
-      <PressRow title="Ghost Play" value={DEMO ? '1.1.0 · demo engine' : '1.1.0'} />
+      <PressRow title="Ghost Play" value={DEMO ? '1.1.1 · demo engine' : '1.1.1'} />
       <View className="px-[22px] py-[16px] gap-[6px] rounded-2xl bg-panel" style={{width: px(ROWS_W)}}>
         <Text className="font-semi text-[16px] text-snow">Credits</Text>
         <Text className="font-inter text-[13px] leading-[20px] text-soft">

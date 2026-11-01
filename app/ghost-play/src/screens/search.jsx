@@ -107,7 +107,8 @@ export function SearchScreen({hide, covered}) {
     return false;
   }, [onDelete, onSpace, onClear]);
 
-  const titles = rows.find(row => row.key === 'titles');
+  // Every row of posters (the library's titles, films and series online, what is on your servers), then files.
+  const posterRows = rows.filter(row => row.key !== 'files' && row.items?.length);
   const files = rows.find(row => row.key === 'files');
   const empty = query.trim().length < 2;
   return (
@@ -143,18 +144,19 @@ export function SearchScreen({hide, covered}) {
             ) : !rows.length && !searching ? (
               <Text className="font-heavy text-[22px] text-snow">Nothing matches</Text>
             ) : null}
-            {titles ? (
-              <View scrollAnchor className="gap-[6px]">
-                <SectionTitle title="Titles" count={titles.items.length} />
+            {posterRows.map((row, r) => (
+              <View key={row.key} scrollAnchor className="gap-[6px]">
+                <SectionTitle title={row.title} count={row.items.length} />
                 <ScrollView horizontal revealAlign="start" revealMargin={LIFT} className="flex-row"
                   style={{marginLeft: -px(LIFT), height: px(CARD_H + 2 * LIFT), paddingLeft: px(LIFT), paddingTop: px(LIFT),
                     paddingRight: px(1280 - LEFT - CARD_W), gap: px(14)}}>
-                  {titles.items.map((item, index) => (
-                    <PosterCard key={item.id} item={item} width={CARD_W} height={CARD_H} focusKey={`result-${index}`} onPress={() => open(item)} />
+                  {row.items.map((item, index) => (
+                    <PosterCard key={item.id} item={item} width={CARD_W} height={CARD_H} focusKey={r ? undefined : `result-${index}`}
+                      onPress={() => open(item)} />
                   ))}
                 </ScrollView>
               </View>
-            ) : null}
+            ))}
             {files ? (
               <View scrollAnchor className="gap-[8px]">
                 <SectionTitle title="Files" count={files.items.length} />

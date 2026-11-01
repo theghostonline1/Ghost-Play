@@ -12,6 +12,7 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 
 #include "eng_boot_trace.h"   /* eng_bt() - notification + klog */
 
@@ -63,6 +64,13 @@ static int helper_request(void)
     return ok;
 }
 
+/* Whether the request file is still there. Not access(): a title gets EPERM from it for any path. */
+static int request_pending(void)
+{
+    struct stat st;
+    return stat(JB_FILE, &st) == 0;
+}
+
 static int drop_request(void)
 {
     if (helper_request())
@@ -95,7 +103,7 @@ static int attempt(int tenths)
     int consumed = 0, opened = 0;
     for (int i = 0; i < tenths; i++) {
         usleep(100 * 1000);
-        if (!consumed && access(JB_FILE, F_OK) != 0) consumed = 1;
+        if (!consumed && !request_pending()) consumed = 1;
         if (eng_jailbreak_is_open()) { opened = 1; break; }
         /* A running daemon polls every 250 ms. If after 400 ms (4 tenths)
          * the request has not been unlinked, no daemon is running. Stop
@@ -128,7 +136,7 @@ int eng_jailbreak_self(void)
     /* At boot the daemon may not be polling yet; a shorter first try, the
      * real one happens on browser entry (eng_jailbreak_ensure). */
     int ok = attempt(6);
-    if (!ok && access(JB_FILE, F_OK) == 0) {
+    if (!ok && request_pending()) {
         s_daemon_absent = 1;
     }
     return ok;
