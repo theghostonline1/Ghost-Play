@@ -50,7 +50,7 @@ export function LibraryScreen({hide, covered}) {
   return (
     <FocusScope restoreFocus focusKey="screen-library" inert={covered} onAction={onAction}
       onBack={() => { focusKey('tab:library'); return true; }}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <View className="absolute flex-row items-center gap-[16px]" style={{left: px(LEFT), top: px(TOP)}}>
           <Segmented options={FILTERS} value={filter} onPick={setFilter} pickOnFocus keyPrefix="filter" width={100} />
           <Segmented options={SORTS} value={sort} onPick={setSort} pickOnFocus keyPrefix="sort" width={100} />

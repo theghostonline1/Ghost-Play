@@ -69,3 +69,7 @@ extern "C" void app_subs_set_ass_override(int) {}
 extern "C" { volatile int pp_step_frames = 0; }
 extern "C" int app_subs_add_external(const char *, const char *, const char *, const char *) { return 1; }
 extern "C" void app_subs_select(int) {}
+
+// src/gp_system.c's __wrap_pthread_create records these on the PS5; the Mac keeps its own stacks.
+int gp_thread_stack_set = -1;
+size_t gp_thread_stack_kb = 0;

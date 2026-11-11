@@ -26,7 +26,7 @@ const SourceTile = memo(function SourceTile({source, onPress, autoFocus, onFocus
     <motion.View onPress={onPress} autoFocus={autoFocus} focusKey={`source-${source.id}`}
       onFocus={() => { setFocused(true); onFocusTile?.(source); }} onBlur={() => setFocused(false)} whileFocus={{y: -LIFT}} transition={transitions.focus}
       className={focused ? 'p-[16px] justify-between rounded-2xl bg-raised border-2 border-accent-hi'
-        : 'p-[16px] justify-between rounded-2xl bg-panel border-2 border-line'}
+        : 'p-[16px] justify-between rounded-2xl bg-panel/75 border-2 border-line'}
       style={{width: px(TILE_W), height: px(TILE_H)}}>
       <View className={focused ? 'w-[44px] h-[44px] rounded-xl bg-accent items-center justify-center'
         : 'w-[44px] h-[44px] rounded-xl bg-ink items-center justify-center'}>
@@ -123,7 +123,7 @@ export function SourcesScreen({hide, covered}) {
 
   return (
     <FocusScope restoreFocus focusKey="screen-sources" inert={covered} onBack={() => { focusKey('tab:sources'); return true; }} onAction={onAction}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         {!groups ? <View className="absolute inset-0 items-center justify-center"><Spinner /></View> : (
           <ScrollView revealAlign="start" revealMargin={LIFT} className="absolute bottom-0" style={{top: px(92), left: 0, right: 0}}>
             <View className="gap-[22px] pb-[260px]" style={{paddingLeft: px(LEFT), paddingTop: px(LIFT)}}>
@@ -168,7 +168,7 @@ export function AddSourceScreen({hide, covered}) {
   };
   return (
     <FocusScope autoFocus restoreFocus focusKey="screen-add-source" inert={covered} onBack={() => nav.pop()}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <Text className="absolute top-[44px] font-heavy text-[30px] text-snow" style={{left: px(LEFT)}}>Add a source</Text>
         <View className="absolute flex-row flex-wrap" style={{top: px(110), left: px(LEFT), width: px(1280 - 2 * LEFT + LIFT), gap: px(GAP)}}>
           {KINDS.map((kind, i) => (

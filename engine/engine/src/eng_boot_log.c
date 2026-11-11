@@ -184,8 +184,10 @@ static void *nl_thread(void *arg)
         /* Sent: drop what went out, keep anything queued meanwhile. */
         pthread_mutex_lock(&g_nl_lock);
         g_nl_dropped -= dropped;
-        memmove(g_nl, g_nl + body, g_nl_len - body);
-        g_nl_len -= body;
+        if (body <= g_nl_len) {  /* one sender trims; a smaller buffer means another already did */
+            memmove(g_nl, g_nl + body, g_nl_len - body);
+            g_nl_len -= body;
+        }
         pthread_mutex_unlock(&g_nl_lock);
     }
     return NULL;
@@ -195,16 +197,19 @@ static void nl_queue(const char *stamped, size_t m)
 {
     pthread_mutex_lock(&g_nl_lock);
     if (!g_nl_up) {
+        /* up before the thread starts: a log line written while it is being created (pthread_create's
+         * wrapper may log) must not start a second sender */
+        g_nl_up = 1;
         pthread_t t;
-        if (pthread_create(&t, NULL, nl_thread, NULL) == 0) {
+        if (pthread_create(&t, NULL, nl_thread, NULL) == 0)
             pthread_detach(t);
-            g_nl_up = 1;
-        }
+        else
+            g_nl_up = 0;
     }
-    if (g_nl_len + 6 + m <= NL_CAP) {
-        memcpy(g_nl + g_nl_len, "[engine] ", 6);
-        memcpy(g_nl + g_nl_len + 6, stamped, m);
-        g_nl_len += 6 + m;
+    if (g_nl_len + 9 + m <= NL_CAP) {
+        memcpy(g_nl + g_nl_len, "[engine] ", 9);
+        memcpy(g_nl + g_nl_len + 9, stamped, m);
+        g_nl_len += 9 + m;
     } else {
         g_nl_dropped++;
     }

@@ -32,7 +32,7 @@ const CopyRow = memo(function CopyRow({stream, last, index, onPress}) {
   return (
     <View onPress={onPress} autoFocus={index === 0} focusKey={`copy-${index}`}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      className="flex-row items-center px-[18px] gap-[18px] rounded-2xl bg-panel border-2 border-line focused:border-accent-hi focused:bg-raised"
+      className="flex-row items-center px-[18px] gap-[18px] rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi focused:bg-raised"
       style={{width: px(WIDTH), height: px(ROW_H)}}>
       <View className={focused ? 'w-[52px] h-[52px] rounded-xl bg-accent items-center justify-center'
         : 'w-[52px] h-[52px] rounded-xl bg-ink items-center justify-center'}>
@@ -95,7 +95,7 @@ export function StreamsScreen({params, hide, covered}) {
   const episodeLine = params.season != null ? `${episodeCode(params.season, params.episode)}  ·  ${params.episodeTitle}` : '';
   return (
     <FocusScope autoFocus restoreFocus focusKey={`copies-${params.id}-${params.videoId || ''}`} inert={covered} onBack={() => nav.pop()}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <Ambient tone={meta?.tone} />
         <View className="absolute top-[40px] flex-row items-center gap-[18px]" style={{left: px(LEFT), width: px(WIDTH)}}>
           <View className="w-[64px] h-[64px]"><Tone tone={meta?.tone} style={{borderRadius: px(16)}} /></View>

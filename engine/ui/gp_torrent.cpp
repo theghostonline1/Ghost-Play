@@ -47,6 +47,11 @@ extern "C" {
 void gp_log(const char *fmt, ...);
 }
 
+extern "C" {
+extern int gp_thread_stack_set;  // src/gp_system.c: __wrap_pthread_create
+extern size_t gp_thread_stack_kb;
+}
+
 namespace {
 
 constexpr int kBlock = 16 * 1024;
@@ -960,7 +965,9 @@ std::vector<std::unique_ptr<Peer>> g_incoming;
 void session_loop() {
   std::vector<pollfd> fds;
   std::vector<Peer *> owners;
-  char buf[64 * 1024];
+  // On the heap: a thread's stack on the PS5 can be 64 KB whatever it asked for (forge Ghost-Play #1).
+  std::unique_ptr<char[]> buf_mem(new char[64 * 1024]);
+  char (&buf)[64 * 1024] = *reinterpret_cast<char (*)[64 * 1024]>(buf_mem.get());
   for (;;) {
     fds.clear();
     owners.clear();
@@ -1168,7 +1175,8 @@ void start_session() {
   start_dht();
   g_thread = std::thread(session_loop);
   g_thread.detach();
-  gp_log("torrent: session on port %d, dht %s", g_port, g_dht >= 0 ? "on" : "off");
+  gp_log("torrent: session on port %d, dht %s; threads get %zu KB stacks (setstacksize %d)", g_port,
+         g_dht >= 0 ? "on" : "off", gp_thread_stack_kb, gp_thread_stack_set);
 }
 
 // --- adding torrents ------------------------------------------------------------------------
@@ -1238,7 +1246,9 @@ std::shared_ptr<Torrent> add_torrent(const cJSON *args, std::string &why) {
         !(std::string(u->valuestring).rfind("/", 0) == 0 && [&] {
           FILE *f = fopen(u->valuestring, "rb");
           if (!f) return false;
-          char chunk[65536];
+          // On the heap: a thread's stack on the PS5 can be 64 KB whatever it asked for (forge Ghost-Play #1).
+          std::unique_ptr<char[]> chunk_mem(new char[65536]);
+          char (&chunk)[65536] = *reinterpret_cast<char (*)[65536]>(chunk_mem.get());
           size_t n;
           while ((n = fread(chunk, 1, sizeof chunk, f)) > 0) data.append(chunk, n);
           fclose(f);

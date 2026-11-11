@@ -28,8 +28,10 @@ DOCS = HERE.parent.parent / "docs"
 STREAM_ICON = HERE.parents[2] / "ps5stream" / "app" / "ps5-stream" / "sce_sys" / "icon0.png"
 SS = 8  # supersampling factor; everything is drawn large and box-filtered down
 
-# Tokens: the theghostonline purple (site css) with its light contrast tone for the ghost.
-BG = (16, 15, 25)
+# Tokens: Ghost Stream's rose to violet wash (user 2026-11-10: same colours, Ghost Play keeps its play face).
+BG = (13, 12, 22)
+ROSE = (255, 77, 125)
+VIOLET = (122, 77, 255)
 PLATE_TOP = (159, 136, 255)
 PLATE = (132, 102, 255)
 PLATE_BOTTOM = (91, 61, 240)
@@ -84,10 +86,35 @@ def rounded_mask(size, radius):
     return m
 
 
+def _lerp(a, b, k):
+    return tuple(round(x + (y - x) * k) for x, y in zip(a, b))
+
+
+def plate_rose(s):
+    """Rose top left through violet to deep indigo bottom right (Ghost Stream's plate), lit top left."""
+    small = 256
+    img = Image.new("RGB", (small, small))
+    px = img.load()
+    stops = [(255, 120, 150), ROSE, (178, 70, 220), VIOLET, (64, 38, 178)]
+    for y in range(small):
+        for x in range(small):
+            t = (x * 0.9 + y * 1.1) / (2 * (small - 1)) * (len(stops) - 1)
+            i = min(int(t), len(stops) - 2)
+            px[x, y] = _lerp(stops[i], stops[i + 1], min(1.0, t - i))
+    img = img.resize((s, s), Image.Resampling.BICUBIC).convert("RGBA")
+    g = Image.new("L", (s, s), 0)
+    rr = 0.42 * s
+    ImageDraw.Draw(g).ellipse((0.18 * s - rr, 0.12 * s - rr, 0.18 * s + rr, 0.12 * s + rr), fill=round(255 * 0.55))
+    g = g.filter(ImageFilter.GaussianBlur(rr * 0.5))
+    glow_l = Image.new("RGBA", (s, s), (255, 170, 190, 255))
+    glow_l.putalpha(g)
+    return Image.alpha_composite(img, glow_l)
+
+
 def plate_layer(s, radius_k=TILE_RADIUS):
-    """The purple plate at s x s (already supersampled), and its coverage mask."""
+    """The rose to violet plate at s x s (already supersampled), and its coverage mask."""
     mask = rounded_mask((s, s), round(s * radius_k)) if radius_k else Image.new("L", (s, s), 255)
-    body = vertical((s, s), [(0, PLATE_TOP), (0.55, PLATE), (1, PLATE_BOTTOM)])
+    body = plate_rose(s)
     # Soft light from the upper left, no glossy stripe.
     light = Image.new("L", (s, s), 0)
     ImageDraw.Draw(light).ellipse((-0.25 * s, -0.55 * s, 0.85 * s, 0.45 * s), fill=64)
@@ -779,7 +806,8 @@ def main():
 
     W, H = 1920, 1080
     pic0 = Image.new("RGBA", (W, H), BG + (255,))
-    pic0 = Image.alpha_composite(pic0, glow((W, H), (1380, 470), 620, PLATE, 0.24))
+    for (x, y), rgb, a in (((1220, 380), ROSE, 0.20), ((1560, 700), VIOLET, 0.22), ((900, 900), (64, 38, 178), 0.18)):
+        pic0 = Image.alpha_composite(pic0, glow((W, H), (x, y), 520, rgb, a))
     pic0.alpha_composite(mark(420), (1380 - 210, 470 - 210))
     pic0.convert("RGB").save(sce / "pic0.png")
 
@@ -790,7 +818,7 @@ def main():
 
     # Repo/site tile concept for the docs.
     tile = Image.new("RGBA", (600, 340), BG + (255,))
-    tile = Image.alpha_composite(tile, glow((600, 340), (300, 140), 150, PLATE, 0.16))
+    tile = Image.alpha_composite(tile, glow((600, 340), (300, 140), 150, ROSE, 0.16))
     tile.alpha_composite(mark(200), (200, 40))
     wordmark(ImageDraw.Draw(tile), 300, 262, 40, "Ghost Play")
     tile.convert("RGB").save(DOCS / "ghostplay_tile_concept.png")

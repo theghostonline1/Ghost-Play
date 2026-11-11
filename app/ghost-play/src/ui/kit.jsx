@@ -12,7 +12,7 @@ import playBadge from '../../assets/play-badge.png';
 
 export const S = 1920 / 1280;
 export const px = v => Math.round(v * S);
-export const COLOR = {ink: '#100f19', snow: '#f4f2fa', soft: '#d2cee6', muted: '#9f9bb8', accent: '#9f88ff',
+export const COLOR = {ink: '#0d0c16', snow: '#f4f2fa', soft: '#d0cce6', muted: '#9b97b8', accent: '#ff7a9d',
   white: '#ffffff', good: '#4cc38a'};
 export const LIGHT = '#efeaff';
 export const CONTENT_X = 56;   // the screens' left edge, logical px
@@ -35,7 +35,7 @@ export function Button({icon, label, onPress, primary, autoFocus, focusKey, onFo
   return (
     <View onPress={onPress} autoFocus={autoFocus} focusKey={focusKey}
       onFocus={() => { setFocused(true); onFocus?.(); }} onBlur={() => setFocused(false)}
-      className={primary ? 'flex-row items-center h-[56px] pl-[10px] pr-[24px] gap-[12px] rounded-2xl bg-gradient-to-b from-accent-hi to-accent focused:from-[#b7a6ff] focused:to-accent-hi'
+      className={primary ? 'flex-row items-center h-[56px] pl-[10px] pr-[24px] gap-[12px] rounded-2xl bg-gradient-to-r from-accent to-accent-lo focused:from-[#b7a6ff] focused:to-accent-hi'
         : 'flex-row items-center h-[56px] px-[20px] gap-[10px] rounded-2xl bg-raised border-2 border-line focused:border-accent-hi focused:bg-lifted'}>
       {primary ? <Image source={playBadge} style={{width: 54, height: 54}} />
         : icon ? <Icon name={icon} size={20} color={focused ? COLOR.snow : COLOR.soft} /> : null}
@@ -61,7 +61,7 @@ export function Segmented({options, value, onPick, width = 112, pickOnFocus, key
   return (
     <FocusScope wrap restoreFocus={false}>
       <View className="self-start relative flex-row gap-1 p-1 rounded-full bg-ink border border-line">
-        <motion.View className="absolute top-1 left-1 h-9 rounded-full bg-gradient-to-b from-accent-hi to-accent"
+        <motion.View className="absolute top-1 left-1 h-9 rounded-full bg-gradient-to-r from-accent to-accent-lo"
           style={{width: px(width)}} initial={false} animate={{x: index * (width + 4)}} transition={transitions.focus} />
         {options.map((option, i) => (
           <View key={String(option.value)} focusKey={`${keyPrefix}:${option.value}`} autoFocus={autoFocus && i === index}
@@ -114,7 +114,7 @@ export function Tone({tone = 0, style}) {
             : tone % 8 === 5 ? 'absolute inset-0 bg-gradient-to-br from-[#7a4cc2] to-[#24143e]'
               : tone % 8 === 6 ? 'absolute inset-0 bg-gradient-to-br from-[#4a4f6a] to-[#1c1d2a]'
                 : tone % 8 === 7 ? 'absolute inset-0 bg-gradient-to-br from-[#b84a4a] to-[#3a1414]'
-                  : 'absolute inset-0 bg-gradient-to-br from-[#6d4cff] to-[#2a1d6e]'} />
+                  : 'absolute inset-0 bg-gradient-to-br from-[#ff4d7d] to-[#2a1d6e]'} />
   );
 }
 
@@ -218,8 +218,8 @@ export function Spinner({size = 32}) {
   return (
     <View className="animate-spin">
       <Svg width={px(size)} height={px(size)} viewBox="0 0 24 24">
-        <Circle cx={12} cy={12} r={10} stroke="#9f88ff33" strokeWidth={2.5} fill="none" />
-        <Path d="M12 2a10 10 0 0 1 10 10" stroke="#9f88ff" strokeWidth={2.5} fill="none" strokeLinecap="round" />
+        <Circle cx={12} cy={12} r={10} stroke="#ff7a9d33" strokeWidth={2.5} fill="none" />
+        <Path d="M12 2a10 10 0 0 1 10 10" stroke="#ff7a9d" strokeWidth={2.5} fill="none" strokeLinecap="round" />
       </Svg>
     </View>
   );

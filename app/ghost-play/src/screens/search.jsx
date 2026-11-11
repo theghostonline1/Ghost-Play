@@ -20,7 +20,7 @@ function Key({label, icon, width = KEY_W, onPress, focusKey: key}) {
   const [focused, setFocused] = useState(false);
   return (
     <View onPress={onPress} focusKey={key} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      className="h-[48px] rounded-xl bg-panel border-2 border-line items-center justify-center focused:bg-accent focused:border-accent-hi"
+      className="h-[48px] rounded-xl bg-panel/75 border-2 border-line items-center justify-center focused:bg-accent focused:border-accent-hi"
       style={{width: px(width)}}>
       {icon ? <Icon name={icon} size={20} color={focused ? COLOR.white : COLOR.soft} />
         : <Text className={focused ? 'font-heavy text-[18px] text-white' : 'font-semi text-[18px] text-soft'}>{label}</Text>}
@@ -49,7 +49,7 @@ const FileRow = memo(function FileRow({item, onPress, index}) {
   const [focused, setFocused] = useState(false);
   return (
     <View onPress={onPress} focusKey={`file-${index}`} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      className="flex-row items-center h-[60px] px-[18px] gap-[16px] rounded-2xl bg-panel border-2 border-line focused:border-accent-hi focused:bg-raised"
+      className="flex-row items-center h-[60px] px-[18px] gap-[16px] rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi focused:bg-raised"
       style={{width: px(WIDTH)}}>
       <Icon name={item.file.type === 'disc' ? 'disc' : item.file.type === 'audio' ? 'music' : 'file'} size={22}
         color={focused ? COLOR.snow : COLOR.accent} />
@@ -62,7 +62,7 @@ const FileRow = memo(function FileRow({item, onPress, index}) {
 
 function RecentChip({label, icon, onPress}) {
   return (
-    <View onPress={onPress} className="flex-row items-center h-[44px] px-[16px] gap-[10px] rounded-2xl bg-panel border-2 border-line focused:border-accent-hi">
+    <View onPress={onPress} className="flex-row items-center h-[44px] px-[16px] gap-[10px] rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi">
       <Icon name={icon} size={18} color={COLOR.muted} />
       <Text className="font-semi text-[15px] text-snow">{label}</Text>
     </View>
@@ -114,8 +114,8 @@ export function SearchScreen({hide, covered}) {
   return (
     <FocusScope restoreFocus focusKey="screen-search" inert={covered} onAction={onAction}
       onBack={() => { if (query) { onDelete(); return true; } focusKey('tab:search'); return true; }}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
-        <View className="absolute top-[100px] flex-row items-center h-[60px] px-[20px] gap-[14px] rounded-2xl bg-panel border border-line"
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
+        <View className="absolute top-[100px] flex-row items-center h-[60px] px-[20px] gap-[14px] rounded-2xl bg-panel/75 border border-line"
           style={{left: px(LEFT), width: px(WIDTH)}}>
           <Icon name="search" size={22} color={COLOR.accent} />
           <Text numberOfLines={1} className={query ? 'flex-1 font-heavy text-[22px] text-snow' : 'flex-1 font-semi text-[20px] text-muted'}>

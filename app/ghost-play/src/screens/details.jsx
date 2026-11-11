@@ -21,7 +21,7 @@ const EpisodeRow = memo(function EpisodeRow({video, progress, watched, onPress, 
   return (
     <View onPress={onPress} autoFocus={autoFocus} focusKey={`ep-${video.id}`}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      className="flex-row items-center h-[84px] px-[20px] gap-[20px] rounded-2xl bg-panel border-2 border-line focused:border-accent-hi focused:bg-raised"
+      className="flex-row items-center h-[84px] px-[20px] gap-[20px] rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi focused:bg-raised"
       style={{width: px(1280 - 2 * LEFT)}}>
       <Text className={focused ? 'w-[40px] font-heavy text-[24px] text-accent-hi' : 'w-[40px] font-heavy text-[24px] text-muted'}>{String(video.episode)}</Text>
       <View className="flex-1 gap-[4px]">
@@ -39,7 +39,7 @@ const EpisodeRow = memo(function EpisodeRow({video, progress, watched, onPress, 
 
 function CastChip({person}) {
   return (
-    <View focusable className="h-[52px] px-[16px] justify-center rounded-2xl bg-panel border-2 border-line focused:border-accent-hi">
+    <View focusable className="h-[52px] px-[16px] justify-center rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi">
       <Text numberOfLines={1} className="font-semi text-[14px] text-snow">{person.name}</Text>
       {person.character ? <Text numberOfLines={1} className="font-mid text-[12px] text-muted">{person.character}</Text> : null}
     </View>
@@ -118,7 +118,7 @@ export function DetailsScreen({params, hide, covered}) {
 
   return (
     <FocusScope autoFocus restoreFocus focusKey={`details-${params.id}`} inert={covered} onBack={() => nav.pop()}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <Ambient uri={meta?.background} tone={meta?.tone} />
         {!meta ? (
           <View className="absolute inset-0 items-center justify-center gap-[14px]">
@@ -140,7 +140,7 @@ export function DetailsScreen({params, hide, covered}) {
                 {q ? (
                   <View className="flex-row gap-[6px]">
                     {[q.res === '2160p' ? '2160p · 4K' : q.res, q.res || q.video ? q.hdr || 'SDR' : q.hdr, q.video, q.audio].filter(Boolean).map(tag => (
-                      <View key={tag} className="h-[28px] px-[10px] justify-center rounded-lg bg-panel border border-line">
+                      <View key={tag} className="h-[28px] px-[10px] justify-center rounded-lg bg-panel/75 border border-line">
                         <Text className="font-semi text-[13px] text-snow">{tag}</Text>
                       </View>
                     ))}

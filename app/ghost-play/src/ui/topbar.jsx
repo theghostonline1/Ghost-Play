@@ -37,7 +37,7 @@ export const TopBar = memo(function TopBar({tab, onSelect}) {
       <Wordmark />
       <View className="w-[18px]" />
       <FocusScope focusKey="tabs" wrap>
-        <View className="relative flex-row gap-2 p-1 rounded-full bg-panel border border-line">
+        <View className="relative flex-row gap-2 p-1 rounded-full bg-panel/75 border border-line">
           <motion.View className="absolute top-1 left-1 w-[120px] h-10 rounded-full bg-raised border-2 border-accent-hi"
             initial={false} animate={{x: index * STEP, opacity: focused ? 1 : 0.5}} transition={transitions.focus} />
           {TABS.map(key => (

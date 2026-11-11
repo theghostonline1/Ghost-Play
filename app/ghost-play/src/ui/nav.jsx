@@ -3,8 +3,9 @@
 // sections are the top bar's tabs; Home stays mounted under the others so
 // returning to it is instant. While the player is the top page nothing below
 // it draws, so the video under the interface shows.
+import backdrop from '../../assets/backdrop.png';
 import {createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import {View, FocusScope} from '@ps5-react/core';
+import {View, FocusScope, Image} from '@ps5-react/core';
 import {focusKey} from './focus.jsx';
 
 const NavContext = createContext(null);
@@ -66,6 +67,8 @@ export function Navigator({screens, initialTab = 'home', onTabChange, chrome, ch
   return (
     <NavContext.Provider value={nav}>
       <View className={video ? 'absolute inset-0' : 'absolute inset-0 bg-ink'}>
+        {/* Ghost Stream's lit rose and violet backdrop, under every screen (they're see-through now). */}
+        {video ? null : <Image source={backdrop} className="absolute left-0 top-0 w-screen h-screen" />}
         <FocusScope focusKey="layer-0" onAction={onAction}>
           {/* Home under the other tabs keeps its rows, art and focus. */}
           <Home hide={tab !== 'home' || covered} covered={tab !== 'home' || covered} active={tab === 'home'} />

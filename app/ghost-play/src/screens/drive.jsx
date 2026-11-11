@@ -119,7 +119,7 @@ export function DriveScreen({params, hide, covered}) {
 
   return (
     <FocusScope autoFocus restoreFocus focusKey="drive" inert={covered} onBack={() => { nav.pop(); return true; }}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <View className="absolute top-[40px] flex-row items-center gap-[14px]" style={{left: px(LEFT), width: px(WIDTH)}}>
           <View className="w-[52px] h-[52px] rounded-xl bg-accent items-center justify-center">
             <Icon name="disc" size={26} color={COLOR.white} />

@@ -5,7 +5,7 @@ import {getJson, request} from './http.js';
 import {read, update, newId} from './store.js';
 import {PLEX_PRODUCT} from './keys.js';
 
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const deviceId = () => update('device', null, id => id || newId('ps5')) ;
 const all = () => read('servers', []);
 const save = list => update('servers', [], () => list);

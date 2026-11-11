@@ -40,11 +40,11 @@ function tagsOf(q) {
 
 const Spotlight = memo(function Spotlight({store}) {
   const spot = useSyncExternalStore(store.subscribe, store.get);
-  if (!spot) return <View className="absolute rounded-3xl bg-panel border border-line" style={box()} />;
+  if (!spot) return <View className="absolute rounded-3xl bg-panel/75 border border-line" style={box()} />;
   const {meta, cw} = spot;
   const facts = [meta.year, runtimeLabel(meta.runtime), ...(meta.genres || []).slice(0, 2)].filter(Boolean).join('  ·  ');
   return (
-    <View className="absolute rounded-3xl bg-panel border border-line" style={box()}>
+    <View className="absolute rounded-3xl bg-panel/75 border border-line" style={box()}>
       <Art uri={meta.background} tone={meta.tone} style={ART_CORNERS} />
       <View className="absolute inset-0 rounded-3xl bg-gradient-to-r from-panel from-35% to-transparent to-95%" />
       <View className="absolute left-[36px] top-[30px] w-[560px] gap-[12px]">
@@ -175,7 +175,7 @@ export function HomeScreen({hide, covered}) {
   return (
     <FocusScope autoFocus restoreFocus focusKey="screen-home" inert={covered} onAction={onAction}
       onBack={() => { focusKey('tab:home'); return true; }}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <Spotlight store={spot} />
         {rows && !rows.length && !cw.length ? (
           <View className="absolute gap-[18px]" style={{left: px(CONTENT_X + 36), top: px(SPOT_Y + 40)}}>

@@ -11,6 +11,7 @@ import {isStreamPlaylist, parsePlaylist, readPlaylist} from '../data/playlists.j
 import {playFile} from '../app/player.jsx';
 import {toast} from '../app/events.js';
 import {Hints} from '../../ui.jsx';
+import {art} from '../artwork.js';
 
 const LEFT = 56, LIST_Y = 128, ROW_H = 64, ROW_GAP = 8, WIDTH = 1280 - 2 * LEFT;
 const ICON = {dir: 'folder', video: 'file', audio: 'music', disc: 'disc', playlist: 'chapters', image: 'image', subtitle: 'subs',
@@ -23,10 +24,10 @@ const EntryRow = memo(function EntryRow({entry, index, onPress, onFocus}) {
   return (
     <View onPress={onPress} focusKey={`entry-${index}`} autoFocus={index === 0}
       onFocus={() => { setFocused(true); onFocus?.(); }} onBlur={() => setFocused(false)}
-      className="flex-row items-center px-[18px] gap-[16px] rounded-2xl bg-panel border-2 border-line focused:border-accent-hi focused:bg-raised"
+      className="flex-row items-center px-[18px] gap-[16px] rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi focused:bg-raised"
       style={{width: px(WIDTH), height: px(ROW_H)}}>
       {entry.poster ? (
-        <Image source={{uri: entry.poster}} resizeMode="cover" className="rounded-lg bg-raised"
+        <Image source={{uri: art(entry.poster, 'poster')}} resizeMode="cover" className="rounded-lg bg-raised"
           style={{width: px(entry.live ? 72 : 34), height: px(48)}} />
       ) : <Icon name={ICON[entry.type] || 'file'} size={24} color={entry.type === 'dir' || focused ? COLOR.accent : COLOR.muted} />}
       <Text numberOfLines={1} className="flex-1 font-semi text-[16px] text-snow">{entry.name}</Text>
@@ -144,7 +145,7 @@ export function BrowseScreen({params, hide, covered}) {
 
   return (
     <FocusScope autoFocus restoreFocus focusKey={`browse-${source.id}`} inert={covered} onBack={up} onAction={onAction}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <View className="absolute top-[40px] flex-row items-center gap-[14px]" style={{left: px(LEFT), width: px(WIDTH)}}>
           <View className="w-[52px] h-[52px] rounded-xl bg-accent items-center justify-center">
             <Icon name={source.icon || 'folder'} size={26} color={COLOR.white} />
@@ -153,7 +154,7 @@ export function BrowseScreen({params, hide, covered}) {
           {crumbs.map((crumb, i) => (
             <View key={i} className="flex-row items-center gap-[10px]">
               <Icon name="chevron" size={16} color={COLOR.muted} />
-              <View className="h-[32px] px-[12px] justify-center rounded-lg bg-panel border border-line">
+              <View className="h-[32px] px-[12px] justify-center rounded-lg bg-panel/75 border border-line">
                 <Text numberOfLines={1} className="font-semi text-[14px] text-soft">{crumb}</Text>
               </View>
             </View>

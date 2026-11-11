@@ -66,7 +66,7 @@ function Field({field, value, onPress, autoFocus}) {
   const shown = !value ? (field.optional ? 'Optional' : 'Required') : field.kind === 'password' ? '•'.repeat(Math.min(12, value.length)) : value;
   return (
     <View onPress={onPress} autoFocus={autoFocus}
-      className="flex-row items-center h-[60px] px-[20px] gap-[16px] rounded-2xl bg-panel border-2 border-line focused:border-accent-hi focused:bg-raised"
+      className="flex-row items-center h-[60px] px-[20px] gap-[16px] rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi focused:bg-raised"
       style={{width: px(760)}}>
       <Text className="w-[260px] font-semi text-[16px] text-soft">{field.label}</Text>
       <Text numberOfLines={1} className={value ? 'flex-1 font-semi text-[16px] text-snow' : 'flex-1 font-mid text-[16px] text-muted'}>{shown}</Text>
@@ -106,7 +106,7 @@ export function FormScreen({params, hide, covered}) {
   };
   return (
     <FocusScope autoFocus restoreFocus focusKey={`form-${params.kind}`} inert={covered} onBack={() => nav.pop()}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink items-center'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0 items-center'}>
         <View className="gap-[14px]" style={{marginTop: px(80)}}>
           <View className="flex-row items-center gap-[14px] mb-[10px]">
             <Icon name={form.icon} size={30} color={COLOR.accent} />

@@ -985,7 +985,9 @@ bool gp_vfs_read_all(const std::string &url, std::string &out, size_t max_bytes,
   if (!url.empty() && url[0] == '/') {   // a file on a drive (playlists, subtitles)
     FILE *f = std::fopen(url.c_str(), "rb");
     if (!f) { error = "cannot open the file"; return false; }
-    char chunk[64 * 1024];
+    // On the heap: a thread's stack on the PS5 can be 64 KB whatever it asked for (forge Ghost-Play #1).
+    std::unique_ptr<char[]> chunk_mem(new char[64 * 1024]);
+    char (&chunk)[64 * 1024] = *reinterpret_cast<char (*)[64 * 1024]>(chunk_mem.get());
     size_t n;
     while ((n = std::fread(chunk, 1, sizeof chunk, f)) > 0) {
       if (out.size() + n > max_bytes) { error = "the file is too large"; std::fclose(f); return false; }
@@ -997,7 +999,9 @@ bool gp_vfs_read_all(const std::string &url, std::string &out, size_t max_bytes,
   char message[256] = {0};
   gp_vfs_file *f = gp_vfs_open(url.c_str(), message, sizeof message);
   if (!f) { error = message; return false; }
-  char chunk[64 * 1024];
+  // On the heap: a thread's stack on the PS5 can be 64 KB whatever it asked for (forge Ghost-Play #1).
+  std::unique_ptr<char[]> chunk_mem(new char[64 * 1024]);
+  char (&chunk)[64 * 1024] = *reinterpret_cast<char (*)[64 * 1024]>(chunk_mem.get());
   for (;;) {
     const int64_t n = gp_vfs_read(f, chunk, sizeof chunk);
     if (n < 0) { error = "read failed"; gp_vfs_close(f); return false; }

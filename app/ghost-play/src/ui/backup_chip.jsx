@@ -8,7 +8,7 @@ export const BackupChip = memo(function BackupChip() {
   const backup = useBackup();
   if (backup.state !== 'running') return null;
   return (
-    <View className="flex-row items-center h-10 px-[14px] gap-[8px] rounded-full bg-panel border-2 border-line">
+    <View className="flex-row items-center h-10 px-[14px] gap-[8px] rounded-full bg-panel/75 border-2 border-line">
       <Icon name="download" size={18} color={COLOR.accent} />
       <Text className="font-semi text-[14px] text-snow">{`Backing up ${percent(backup)}%`}</Text>
     </View>

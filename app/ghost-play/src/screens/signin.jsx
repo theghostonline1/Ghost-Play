@@ -17,7 +17,7 @@ function companionAddress() {
 
 function CodeCard({url, code}) {
   return (
-    <View className="w-[620px] p-[32px] gap-[22px] rounded-3xl bg-panel border border-line">
+    <View className="w-[620px] p-[32px] gap-[22px] rounded-3xl bg-panel/75 border border-line">
       <View className="flex-row items-center gap-[12px]">
         <Icon name="phone" size={26} color={COLOR.accent} />
         <Text className="font-heavy text-[22px] text-snow">{url}</Text>
@@ -58,7 +58,7 @@ export function SignInScreen({params, hide, covered}) {
   const companion = service === 'companion';
   return (
     <FocusScope autoFocus restoreFocus focusKey={`signin-${service}`} inert={covered} onBack={() => nav.pop()}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink items-center justify-center gap-[28px]'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0 items-center justify-center gap-[28px]'}>
         <Text className="font-heavy text-[30px] text-snow">
           {companion ? params.kind || 'Open a link' : info ? `Sign in to ${info.name}` : 'Sign in'}
         </Text>

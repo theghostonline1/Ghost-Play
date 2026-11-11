@@ -124,7 +124,7 @@ export const MiniPlayer = memo(function MiniPlayer({onOpen}) {
   return (
     <View focusKey="mini-player" nextFocusLeft="tab:settings" onPress={() => { setMinimized(false); onOpen(); }} onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      className="flex-row items-center h-10 px-[14px] gap-[10px] rounded-full bg-panel border-2 border-line focused:border-accent-hi focused:bg-raised">
+      className="flex-row items-center h-10 px-[14px] gap-[10px] rounded-full bg-panel/75 border-2 border-line focused:border-accent-hi focused:bg-raised">
       <Icon name={state === 'playing' ? 'music' : 'pause'} size={18} color={focused ? COLOR.white : COLOR.accent} />
       <Text numberOfLines={1} className="font-semi text-[14px] text-snow" style={{maxWidth: px(260)}}>{title}</Text>
     </View>

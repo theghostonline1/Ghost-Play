@@ -34,12 +34,15 @@ int sceSystemServicePowerTick(void);
 }
 #endif
 
+#include <dirent.h>
 #include <fcntl.h>
+#include <strings.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
+#include <memory>
 #include <atomic>
 #include <cerrno>
 #include <cstdio>
@@ -191,7 +194,24 @@ const char *aacs_why(int code) {
   }
 }
 
+// libaacs only opens KEYDB.cfg, and the key file usually downloads as keydb.cfg.
+void fix_keydb_name() {
+  const std::string dir = std::string(kData) + "/aacs", want = dir + "/KEYDB.cfg";
+  struct stat st;
+  if (stat(want.c_str(), &st) == 0) return;
+  DIR *d = opendir(dir.c_str());
+  if (!d) return;
+  while (const dirent *e = readdir(d)) {
+    if (strcasecmp(e->d_name, "KEYDB.cfg") == 0) {
+      rename((dir + "/" + e->d_name).c_str(), want.c_str());
+      break;
+    }
+  }
+  closedir(d);
+}
+
 std::string bluray_info(const std::string &root) {
+  fix_keydb_name();
   BLURAY *bd = bd_open(root.c_str(), nullptr);
   if (!bd) return "";
   const BLURAY_DISC_INFO *di = bd_get_disc_info(bd);
@@ -347,7 +367,9 @@ std::string drive(const cJSON *args) {
     // The harness has no libbluray: the disc it describes is GP_HARNESS_DISC_INFO (JSON), else a locked 4K disc.
     if (const char *f = std::getenv("GP_HARNESS_DISC_INFO")) {
       if (FILE *fp = std::fopen(f, "rb")) {
-        char buf[65536];
+        // On the heap: a thread's stack on the PS5 can be 64 KB whatever it asked for (forge Ghost-Play #1).
+        std::unique_ptr<char[]> buf_mem(new char[65536]);
+        char (&buf)[65536] = *reinterpret_cast<char (*)[65536]>(buf_mem.get());
         disc.assign(buf, std::fread(buf, 1, sizeof buf, fp));
         std::fclose(fp);
       }

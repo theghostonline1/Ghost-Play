@@ -63,7 +63,7 @@ export function MenuHost() {
   return (
     <FocusScope autoFocus focusKey="item-menu" onBack={close} trap>
       <View className="absolute inset-0 bg-ink/70 items-center justify-center">
-        <View className="w-[440px] p-[16px] gap-[6px] rounded-3xl bg-panel border border-line">
+        <View className="w-[440px] p-[16px] gap-[6px] rounded-3xl bg-panel/75 border border-line">
           <Text numberOfLines={1} className="font-heavy text-[20px] text-snow px-[10px] pt-[4px] pb-[8px]">{menu.target.item.name}</Text>
           {menu.actions.map((action, index) => (
             <MenuRow key={action.label} action={action} autoFocus={index === 0}

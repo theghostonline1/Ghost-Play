@@ -17,7 +17,7 @@ const Row = memo(function Row({p, now, catchup, onPress}) {
   return (
     <View onPress={onPress} focusable autoFocus={live}
       className={live ? 'flex-row items-center gap-[18px] px-[18px] rounded-2xl bg-raised border-2 border-accent focused:border-accent-hi'
-        : 'flex-row items-center gap-[18px] px-[18px] rounded-2xl bg-panel border-2 border-line focused:border-accent-hi'}
+        : 'flex-row items-center gap-[18px] px-[18px] rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi'}
       style={{width: px(WIDTH), height: px(ROW_H)}}>
       <Text className="w-[120px] font-heavy text-[16px] text-snow">{`${hhmm(p.start)} – ${hhmm(p.stop)}`}</Text>
       <View className="flex-1 gap-[4px]">
@@ -49,7 +49,7 @@ export function GuideScreen({params, hide, covered}) {
   };
   return (
     <FocusScope autoFocus restoreFocus focusKey="guide" inert={covered} onBack={() => nav.pop()}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <View className="absolute top-[40px] flex-row items-center gap-[14px]" style={{left: px(LEFT)}}>
           <Icon name="tv" size={30} color={COLOR.accent} />
           <Text className="font-heavy text-[28px] text-snow">{entry.name}</Text>

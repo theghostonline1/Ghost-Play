@@ -26,7 +26,7 @@ const Key = memo(function Key({label, icon, width = KEY_W, onPress, active, auto
     <View onPress={onPress} autoFocus={autoFocus} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
       className={active && !focused
         ? 'h-[54px] rounded-xl bg-raised border-2 border-accent items-center justify-center'
-        : 'h-[54px] rounded-xl bg-panel border-2 border-line items-center justify-center focused:bg-accent focused:border-accent-hi'}
+        : 'h-[54px] rounded-xl bg-panel/75 border-2 border-line items-center justify-center focused:bg-accent focused:border-accent-hi'}
       style={{width: px(width)}}>
       {icon ? <Icon name={icon} size={22} color={lit ? COLOR.white : COLOR.soft} />
         : <Text className={focused ? 'font-heavy text-[20px] text-white' : 'font-semi text-[20px] text-soft'}>{label}</Text>}
@@ -75,10 +75,10 @@ export function KeyboardScreen({params, hide, covered}) {
   const width = 10 * KEY_W + 9 * GAP;
   return (
     <FocusScope autoFocus trap focusKey="keyboard" inert={covered} onBack={() => { nav.pop(); return true; }} onAction={onAction}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink items-center'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0 items-center'}>
         <View style={{width: px(width), marginTop: px(70)}} className="gap-[14px]">
           <Text className="font-heavy text-[26px] text-snow">{title}</Text>
-          <View className="h-[64px] rounded-2xl bg-panel border-2 border-accent flex-row items-center px-[20px]">
+          <View className="h-[64px] rounded-2xl bg-panel/75 border-2 border-accent flex-row items-center px-[20px]">
             <Text numberOfLines={1} className="font-semi text-[22px] text-snow">{shown.slice(0, cursor)}</Text>
             <View className="w-[3px] h-[30px] bg-accent-hi mx-[2px]" />
             <Text numberOfLines={1} className="font-semi text-[22px] text-snow">{shown.slice(cursor)}</Text>

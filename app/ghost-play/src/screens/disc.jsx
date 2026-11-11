@@ -19,7 +19,7 @@ export function TitleRow({title, main, onPress, autoFocus}) {
   const [focused, setFocused] = useState(false);
   return (
     <View onPress={onPress} autoFocus={autoFocus} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      className="flex-row items-center h-[64px] px-[18px] gap-[16px] rounded-2xl bg-panel border-2 border-line focused:border-accent-hi focused:bg-raised"
+      className="flex-row items-center h-[64px] px-[18px] gap-[16px] rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi focused:bg-raised"
       style={{width: px(WIDTH)}}>
       <Icon name={main ? 'play' : 'chapters'} size={24} color={main || focused ? COLOR.accent : COLOR.muted} />
       <Text className="flex-1 font-semi text-[17px] text-snow">{main ? `Main feature · Title ${title.n}` : `Title ${title.n}`}</Text>
@@ -73,7 +73,7 @@ export function DiscScreen({params, hide, covered}) {
 
   return (
     <FocusScope autoFocus restoreFocus focusKey="disc" inert={covered} onBack={() => { nav.pop(); return true; }}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <View className="absolute top-[40px] flex-row items-center gap-[14px]" style={{left: px(LEFT), width: px(WIDTH)}}>
           <View className="w-[52px] h-[52px] rounded-xl bg-accent items-center justify-center">
             <Icon name="disc" size={26} color={COLOR.white} />

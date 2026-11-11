@@ -81,8 +81,8 @@ function PressRow({title, value, on, onPress, dim, after}) {
   const [focused, setFocused] = useState(false);
   return (
     <View onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      className={dim ? 'flex-row items-center h-[60px] px-[22px] gap-[16px] rounded-2xl bg-panel border-2 border-line opacity-50'
-        : 'flex-row items-center h-[60px] px-[22px] gap-[16px] rounded-2xl bg-panel border-2 border-line focused:border-accent-hi focused:bg-raised'}
+      className={dim ? 'flex-row items-center h-[60px] px-[22px] gap-[16px] rounded-2xl bg-panel/75 border-2 border-line opacity-50'
+        : 'flex-row items-center h-[60px] px-[22px] gap-[16px] rounded-2xl bg-panel/75 border-2 border-line focused:border-accent-hi focused:bg-raised'}
       style={{width: px(ROWS_W)}}>
       <Text className="flex-1 font-semi text-[16px] text-snow">{title}</Text>
       {on != null ? <Switch on={on} /> : value != null ? (
@@ -248,7 +248,7 @@ function RemoteRows() {
 function AboutRows() {
   return (
     <>
-      <PressRow title="Ghost Play" value={DEMO ? '1.1.1 · demo engine' : '1.1.1'} />
+      <PressRow title="Ghost Play" value={DEMO ? '1.2.0 · demo engine' : '1.2.0'} />
       <View className="px-[22px] py-[16px] gap-[6px] rounded-2xl bg-panel" style={{width: px(ROWS_W)}}>
         <Text className="font-semi text-[16px] text-snow">Credits</Text>
         <Text className="font-inter text-[13px] leading-[20px] text-soft">
@@ -275,7 +275,7 @@ function SectionTab({entry, selected, onFocus}) {
   const [focused, setFocused] = useState(false);
   return (
     <View focusable focusKey={`section-${entry.key}`} onFocus={() => { setFocused(true); onFocus(); }} onBlur={() => setFocused(false)}
-      className={selected ? 'flex-row items-center h-[50px] pl-[14px] pr-[16px] gap-[12px] rounded-xl bg-panel border-2 border-transparent focused:border-accent-hi'
+      className={selected ? 'flex-row items-center h-[50px] pl-[14px] pr-[16px] gap-[12px] rounded-xl bg-panel/75 border-2 border-transparent focused:border-accent-hi'
         : 'flex-row items-center h-[50px] pl-[14px] pr-[16px] gap-[12px] rounded-xl border-2 border-transparent focused:border-accent-hi'}>
       <View className={selected ? 'w-[4px] h-[22px] rounded-full bg-accent' : 'w-[4px] h-[22px]'} />
       <Icon name={entry.icon} size={20} color={selected || focused ? COLOR.accent : COLOR.muted} />
@@ -294,7 +294,7 @@ export function SettingsScreen({hide, covered}) {
   const current = list.find(entry => entry.key === section) || list[0];
   return (
     <FocusScope restoreFocus focusKey="screen-settings" inert={covered} onBack={() => { focusKey('tab:settings'); return true; }}>
-      <View className={hide ? 'hidden' : 'absolute inset-0 bg-ink'}>
+      <View className={hide ? 'hidden' : 'absolute inset-0'}>
         <View className="absolute gap-[6px]" style={{left: px(LEFT), top: px(TOP), width: px(NAV_W)}}>
           <FocusScope focusKey="settings-sections" restoreFocus>
             {list.map(entry => (

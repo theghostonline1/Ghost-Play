@@ -23,6 +23,7 @@ int eng_agc_runtime_set_120hz(int enable);
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <time.h>
+#include <memory>
 #include <algorithm>
 #include <cstdio>
 #include <cstdint>
@@ -311,7 +312,9 @@ std::string library_state() {
   if (g_library.empty()) {
     if (FILE *f = std::fopen(kLibraryFile, "rb")) {
       std::string text;
-      char buf[65536];
+      // On the heap: a thread's stack on the PS5 can be 64 KB whatever it asked for (forge Ghost-Play #1).
+      std::unique_ptr<char[]> buf_mem(new char[65536]);
+      char (&buf)[65536] = *reinterpret_cast<char (*)[65536]>(buf_mem.get());
       for (std::size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;) text.append(buf, n);
       std::fclose(f);
       if (!text.empty() && text[0] == '[') g_library = text;

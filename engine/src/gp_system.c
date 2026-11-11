@@ -359,6 +359,41 @@ int __wrap_fcntl(int fd, int cmd, ...)
     return r;
 }
 
+/* A thread created without attributes gets the system's small default stack,
+ * and std::thread can't ask for more. The torrent session keeps a 64 KB buffer
+ * on its stack, so it died on its first call: a write just past the stack, which
+ * the crash screen showed as SIGILL. Linked with --wrap=pthread_create
+ * (scripts/build.sh), so every library's threads land here too.
+ */
+int gp_thread_stack_set = -1;  /* pthread_attr_setstacksize's answer for 1 MB, -1 before the first thread */
+size_t gp_thread_stack_kb;     /* what the attribute held after it */
+
+int __real_pthread_create(pthread_t *thread, const pthread_attr_t *attr,
+                          void *(*start)(void *), void *arg);
+
+int __wrap_pthread_create(pthread_t *thread, const pthread_attr_t *attr,
+                          void *(*start)(void *), void *arg)
+{
+    if (attr)
+        return __real_pthread_create(thread, attr, start, arg);
+    pthread_attr_t big;
+    pthread_attr_init(&big);
+    const int set = pthread_attr_setstacksize(&big, 1024 * 1024);
+    const int r = __real_pthread_create(thread, &big, start, arg);
+    /* once: whether the PS5 took the size. Recorded, not logged: logging here re-entered the log's own
+     * thread start (its first thread is the log sender) and started a second sender, whose trim of the
+     * shared buffer went negative (SYSTEM_WRITE_ADDRESS_WRAPAROUND in nl_thread). The torrent session's
+     * start line reports it. */
+    if (gp_thread_stack_set == -1) {
+        size_t got = 0;
+        pthread_attr_getstacksize(&big, &got);
+        gp_thread_stack_kb = got >> 10;
+        gp_thread_stack_set = set;
+    }
+    pthread_attr_destroy(&big);
+    return r;
+}
+
 /* getfsstat from a title dies at once (SYSTEM_ILLEGAL_FUNCTION_CALL), and
  * libbluray calls it on every disc image and drive it opens, only to tidy the
  * path into a mount point. An error sends it on with the path it was given.

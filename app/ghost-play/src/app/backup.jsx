@@ -27,7 +27,7 @@ export async function backUpTo(bytes, args) {
 
 export function Panel({icon, tone = COLOR.accent, title, right, children}) {
   return (
-    <View className="p-[18px] gap-[10px] rounded-2xl bg-panel border-2 border-line" style={{width: px(WIDTH)}}>
+    <View className="p-[18px] gap-[10px] rounded-2xl bg-panel/75 border-2 border-line" style={{width: px(WIDTH)}}>
       <View className="flex-row items-center gap-[12px]">
         <Icon name={icon} size={24} color={tone} />
         <Text numberOfLines={1} className="flex-1 font-heavy text-[18px] text-snow">{title}</Text>

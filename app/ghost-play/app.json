@@ -1,9 +1,9 @@
 {
-  "$schema": "../../../../gc/ps5-react/app.schema.json",
+  "$schema": "../../ps5-react/app.schema.json",
   "titleId": "PPSA99461",
   "contentId": "UP9000-PPSA99461_00-GHOSTPLAY0000000",
   "name": "Ghost Play",
-  "version": "01.001.001",
+  "version": "01.002.000",
   "render": {
     "width": 1920,
     "height": 1080
