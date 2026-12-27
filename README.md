@@ -50,7 +50,7 @@ kstuff, ShadowMount+ and etaHEN. Other firmware isn't tested yet.
 ## Install
 
 1. Download `Ghost-Play-PPSA99461.zip` from the
-   [latest release](https://theghostonline.dev/theghostonline/Ghost-Play/releases/latest).
+   [latest release](https://github.com/theghostonline1/Ghost-Play/releases/latest).
 2. Unzip it and copy the `PPSA99461` folder to `/data/homebrew/` on the
    console. ShadowMount+ installs it as a "Ghost Play" tile.
 3. Have your ELF loader listening on port 9021. Ghost Play starts its helper,
@@ -120,7 +120,7 @@ your own client ids in `app/ghost-play/src/data/keys.js`.
 
 If Ghost Play is how you watch on your PS5 now, you can buy me a coffee.
 
-<a href="https://buymeacoffee.com/theghostonline"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy Me a Coffee" height="50"></a> <a href="https://ko-fi.com/theghostonline"><img src="https://theghostonline.dev/assets/img/kofi-button.png" alt="Support on Ko-fi" height="50"></a>
+<a href="https://buymeacoffee.com/theghostonline"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy Me a Coffee" height="50"></a> <a href="https://ko-fi.com/theghostonline"><img src="https://raw.githubusercontent.com/theghostonline1/.github/main/assets/kofi-button.png" alt="Support on Ko-fi" height="50"></a>
 
 Can't donate? A star or a bug report with your firmware and what you were playing helps too.
 Every release gets posted on Discord, and it's the quickest place to get help: [#ghost-play](https://discord.gg/rN3tCeffvj).
