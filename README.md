@@ -44,8 +44,9 @@ torrents in one app, with 4K HDR decoded on the console's own video hardware.
 
 ## Requirements
 
-A jailbroken PS5 with an ELF loader on port 9021. Tested on 13.60 with Relapse,
-kstuff, ShadowMount+ and etaHEN. Other firmware isn't tested yet.
+A jailbroken PS5 on 5.50 to 14.42 with an ELF loader on port 9021. Ghost Play's
+helper starts on all of those. Tested on 13.60 with Relapse, kstuff, ShadowMount+
+and etaHEN. Other firmware isn't tested yet.
 
 ## Install
 
@@ -112,6 +113,15 @@ runs on [PS5 React](https://github.com/half144/ps5-react), which
 
 The three library scripts only need running once. You get
 `engine/build-mac/app/PPSA99461/`, and `app/tools/package_app.py <version>` zips it.
+
+The helper only starts on firmware its payload SDK knows. Anywhere else it ends before
+`main()` without a word. It needs an SDK that has 14.42, which release v0.50 hasn't (the
+SDK's master branch has). If the one with FFmpeg is older, name a newer one for the helper:
+
+    export GP_HELPER_SDK=/path/to/newer/ps5-payload-sdk
+
+The build stops when that SDK or the finished helper lacks a firmware from 5.50 to 14.42
+(`engine/tools/payload_firmware.py`). `engine/tools/tests/run.sh` checks the same.
 
 Trakt and SIMKL only talk to registered apps, so they stay hidden until you put
 your own client ids in `app/ghost-play/src/data/keys.js`.

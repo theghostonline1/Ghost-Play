@@ -170,7 +170,7 @@ int gp_helper_start(void)
     const int elf = open("/app0/ghostplay-helper.elf", O_RDONLY);
     if (elf < 0) {
         eng_bt("ghostplay: no /app0/ghostplay-helper.elf");
-        return -1;
+        return running ? 0 : GP_HELPER_SILENT;
     }
     const int sk = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in a;
@@ -202,7 +202,19 @@ int gp_helper_start(void)
     eng_bt("ghostplay: helper %s", up ? "started through the ELF loader"
                                      : sent ? "sent to the ELF loader, but it does not answer"
                                             : "not started (no ELF loader on port 9021)");
-    return up || running ? 0 : -1;
+    return up || running ? 0 : sent ? GP_HELPER_SILENT : GP_HELPER_NO_LOADER;
+}
+
+/* A payload ends before main() on a firmware its SDK does not know, so a loader
+ * that took the helper and a helper that never answers mean a firmware newer
+ * than this build (tools/payload_firmware.py), not a missing loader. */
+const char *gp_helper_problem(int started)
+{
+    if (started == 0)
+        return NULL;
+    return started == GP_HELPER_SILENT
+        ? "Ghost Play's helper didn't start, so drives and network may be missing. Look for a newer Ghost Play"
+        : "Ghost Play needs your ELF loader (port 9021) for drives and network. Start it, then open Ghost Play again";
 }
 
 /* The helper's answer for one export of a loaded module, by its NID. */

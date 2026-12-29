@@ -21,8 +21,12 @@ int gp_system_exit_app(void);
 int gp_helper_ask(const char *req, char *reply, size_t size);
 
 /* Starts the helper carried in /app0 through the ELF loader (port 9021) when
- * none answers. 0 once one answers. */
+ * none answers. 0 once one answers, else why there is none. */
+enum { GP_HELPER_NO_LOADER = -1, GP_HELPER_SILENT = -2 };
 int gp_helper_start(void);
+
+/* What the TV says about gp_helper_start's answer, NULL for 0. */
+const char *gp_helper_problem(int started);
 
 /* A line in the app's log (eng_bt), for code built outside the engine's headers. */
 void gp_log(const char *fmt, ...);

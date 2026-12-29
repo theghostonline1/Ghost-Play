@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+/ps5-react
+/releases/
+/engine/build*/
+/engine/build-assets.mk
+/engine/third_party/ps5/
+/engine/tools/native-mac/ps5-native-tool
+/engine/tools/native-mac/zlib/lib/libz.a

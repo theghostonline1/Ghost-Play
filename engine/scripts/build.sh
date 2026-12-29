@@ -50,6 +50,15 @@ die()  { echo "ERROR: $*" >&2; exit 1; }
 need() { [[ -e "$1" ]] || die "$2"; }
 
 : "${PS5_PAYLOAD_SDK:=/opt/ps5-payload-sdk}"
+# ghostplay-helper starts through the payload SDK's crt1.o, which ends it before
+# main(), without a word, on a firmware it has no entry for. The app's SDK (the
+# one with FFmpeg) may be older than that: GP_HELPER_SDK names a newer one for
+# the helper. Checked here and again on what was built.
+HELPER_SDK="${GP_HELPER_SDK:-${PS5_PAYLOAD_SDK}}"
+HELPER_CC="${HELPER_SDK}/bin/prospero-clang"
+KNOWS_FW=(python3 -I "${APP_ROOT}/tools/payload_firmware.py")
+need "${HELPER_CC}" "no PS5 payload SDK in ${HELPER_SDK} (GP_HELPER_SDK, or else PS5_PAYLOAD_SDK)"
+"${KNOWS_FW[@]}" "${HELPER_SDK}/target/lib/crt1.o" || die "the payload SDK in ${HELPER_SDK} is too old: ghostplay-helper would not start on those firmwares. Set GP_HELPER_SDK to a newer one (README, Building)"
 PS5_SYSROOT="${PS5_PAYLOAD_SDK}/target"
 HB="${PS5_SYSROOT}/user/homebrew"
 NATIVE="${ENG_ROOT}/tools/native-app"
@@ -253,7 +262,8 @@ mkdir -p "${APPDIR}/sce_sys" "${APPDIR}/sce_module"
 "${TOOL}" self --sign --in "${BUILD}/eboot.elf" --out "${APPDIR}/eboot.bin" --magic "${FSELF_MAGIC}"
 cp "${PARAM}" "${APPDIR}/sce_sys/param.json"
 # ghostplay-helper rides along; the app sends it to the ELF loader when none runs.
-"${TCC}" -O2 -o "${APPDIR}/ghostplay-helper.elf" "${APP_ROOT}/../helper/ghostplay-helper.c" -lkernel_sys
+"${HELPER_CC}" -O2 -o "${APPDIR}/ghostplay-helper.elf" "${APP_ROOT}/../helper/ghostplay-helper.c" -lkernel_sys
+"${KNOWS_FW[@]}" "${APPDIR}/ghostplay-helper.elf" || die "the helper does not start on every firmware"
 cp "${LIBC_PRX}" "${APPDIR}/sce_module/libc.prx"
 for asset in icon0.png pic0.png pic1.png; do
     [[ -f "${SCE_SYS}/${asset}" ]] && cp "${SCE_SYS}/${asset}" "${APPDIR}/sce_sys/"

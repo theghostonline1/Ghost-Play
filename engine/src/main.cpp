@@ -31,6 +31,7 @@
 #include <cstring>
 #include <pthread.h>
 #include <signal.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 extern "C" {
@@ -221,8 +222,13 @@ void *app_main(void *)
     /* Module loads first (they go through the sandbox's own path), then the
      * helper opens /data and the USB drives. */
     gp_system_preload();
-    gp_helper_start();
+    const int helper = gp_helper_start();
     eng_bt("ghostplay: sandbox %s", eng_jailbreak_self() ? "open" : "closed (retrying)");
+    /* Without the helper another jailbreak daemon may have given the real root.
+     * /system says so: a sandbox can have /data and still lack the rest. */
+    struct stat st;
+    if (helper != 0 && stat("/system/common/cert/CA_LIST.cer", &st) != 0)
+        notify(gp_helper_problem(helper));
     if (gp_ui_init() != 0) {
         notify("Ghost Play: the interface could not start");
         draw_placeholder();

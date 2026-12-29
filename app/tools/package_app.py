@@ -34,6 +34,10 @@ def main():
                                 '--inspect', '--file', os.path.join(APP, 'eboot.bin')], capture_output=True, text=True)
     if integrity.returncode != 0:
         sys.exit('eboot.bin failed the SELF check:\n' + integrity.stdout + integrity.stderr)
+    # A helper built with an older SDK ends before main() on newer firmware and says nothing.
+    if subprocess.run([sys.executable, '-I', os.path.join(ROOT, 'engine', 'tools', 'payload_firmware.py'),
+                       os.path.join(APP, 'ghostplay-helper.elf')]).returncode != 0:
+        sys.exit('the helper does not start on every firmware: build it with a newer SDK (GP_HELPER_SDK)')
     leaks = []
     tmp = out + '.tmp'
     with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as package:

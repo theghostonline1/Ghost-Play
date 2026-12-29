@@ -29,12 +29,15 @@ if [[ ! -f "${TOOLS}/zlib/lib/libz.a" ]]; then
     rm -rf "${tmp}"
 fi
 
-# The converter (engine/tools/native-app) built for macOS arm64; build.sh
-# only compiles its own when none is in place, and Homebrew's clang++ cannot.
-for d in build-mac; do
-    mkdir -p "${APP}/${d}/host"
-    [[ -x "${APP}/${d}/host/ps5-native-tool" ]] || cp "${TOOLS}/ps5-native-tool" "${APP}/${d}/host/"
-done
+# The converter (engine/tools/native-app) built for the Mac here, with Apple's
+# compiler: build.sh would take the first clang++ on PATH, the PS5 SDK's.
+if [[ ! -x "${TOOLS}/ps5-native-tool" ]]; then
+    echo "==> building the native-app converter"
+    /usr/bin/clang++ -std=c++20 -O2 -I "${TOOLS}/zlib/include" "${APP}"/tools/native-app/{native_app_builder,self_container,elf_object,sce_module_writer}.cpp \
+        "${TOOLS}/zlib/lib/libz.a" -o "${TOOLS}/ps5-native-tool"
+fi
+mkdir -p "${APP}/build-mac/host"
+[[ -x "${APP}/build-mac/host/ps5-native-tool" ]] || cp "${TOOLS}/ps5-native-tool" "${APP}/build-mac/host/"
 
 export PS5_PAYLOAD_SDK="${PS5_PAYLOAD_SDK:-$HOME/ps5sdk/opt/ps5-payload-sdk}"
 export LLVM_CONFIG="${LLVM_CONFIG:-/opt/homebrew/opt/llvm/bin/llvm-config}"

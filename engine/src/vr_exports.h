@@ -8,6 +8,7 @@
  *
  * Several firmware ship the same build of a library, and then one table
  * serves them all (same offsets and anchor, checked from their libraries):
+ *   1442  14.23, 14.42 (libSceSystemService only)
  *   1360  13.20, 13.60 (and 13.40's libSceVrTracker2)
  *   1240  12.20, 12.40
  *   1000  10.00, 10.01, 10.40, 10.60 (10.01: libSceHmd2 checked)
@@ -15,13 +16,15 @@
  * 11.60, 8.40 and 5.50 have their own. libSceVrHand is listed only
  * where its API matches 13.60's (12.20 and later): 10.x and 11.60 take other
  * Initialize/Start/GetResult parameters, so hand tracking is left off there.
- * libSceSystemService (closing the app) has tables for 13.60, 12.40, 10.40,
- * 10.01 and 5.50;
- * elsewhere the app ends its own process instead.
+ * libSceSystemService (closing the app) has tables for 14.42, 13.60, 12.40,
+ * 10.40, 10.01 and 5.50; elsewhere the helper finds the function, and without
+ * either the app ends its own process instead. tools/tests/test_firmware.py
+ * holds the list of tables that has to stay.
  *
  * Adding a firmware: include its header and add a line to each library's list
  * it has a table for.
  */
+#include "vr_exports_1442.h"
 #include "vr_exports_1360.h"
 #include "vr_exports_1240.h"
 #include "vr_exports_1160.h"
@@ -58,6 +61,7 @@ static const export_table_t klibSceVrHandTables[] = {
     EXPORT_TABLE(1240, libSceVrHand),
 };
 static const export_table_t klibSceSystemServiceTables[] = {
+    EXPORT_TABLE(1442, libSceSystemService),
     EXPORT_TABLE(1360, libSceSystemService),
     EXPORT_TABLE(1240, libSceSystemService),
     EXPORT_TABLE(1040, libSceSystemService),
