@@ -15,6 +15,8 @@ import {installed, installedNow, move as moveAddon, uninstall} from '../data/add
 import {openMenu} from '../app/menus.jsx';
 import {startCompanion} from '../app/companion.jsx';
 import {call as engineCall} from '../data/native.js';
+import {lastReport} from '../data/report.js';
+import {VERSION} from '../version.js';
 
 const LEFT = 56, TOP = 100, NAV_W = 250, ROWS_X = LEFT + NAV_W + 28, ROWS_W = 1280 - ROWS_X - 56;
 const SAVED_MS = 1100;
@@ -246,9 +248,12 @@ function RemoteRows() {
 }
 
 function AboutRows() {
+  const nav = useNav();
+  const last = lastReport();
   return (
     <>
-      <PressRow title="Ghost Play" value={DEMO ? '1.2.0 · demo engine' : '1.2.0'} />
+      <PressRow title="Something not working?" value={last ? `Send a report (your last: ${last})` : 'Send a report'} onPress={() => nav.push('report', {})} />
+      <PressRow title="Ghost Play" value={DEMO ? `${VERSION} · demo engine` : VERSION} />
       <View className="px-[22px] py-[16px] gap-[6px] rounded-2xl bg-panel" style={{width: px(ROWS_W)}}>
         <Text className="font-semi text-[16px] text-snow">Credits</Text>
         <Text className="font-inter text-[13px] leading-[20px] text-soft">

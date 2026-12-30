@@ -1,5 +1,6 @@
 /* eng_boot_log.c — see eng_boot_log.h. The one diagnostic log. */
 #include "eng_boot_log.h"
+#include "eng_log_private.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -7,6 +8,7 @@
 
 #ifdef ENG_APP_MODULE
 
+#include <fcntl.h>
 #include <pthread.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -17,7 +19,16 @@ struct bl_note { char pad[45]; char msg[3075]; };
 extern int sceKernelSendNotificationRequest(int, void *, unsigned long, int);
 #endif
 
-#define ENG_LOG_PATH "/data/ghostplay/engine.log"
+#ifndef ENG_LOG_DIR
+#define ENG_LOG_DIR "/data/ghostplay"
+#endif
+#define ENG_LOG_PATH ENG_LOG_DIR "/engine.log"
+#define ENG_LOG_OLD  ENG_LOG_DIR "/engine-old.log"
+/* A start of the app finds this much in the file: it becomes engine-old.log and
+ * a new one begins. Never while the app runs, so a run stays in one piece. */
+#ifndef ENG_LOG_ROLL
+#define ENG_LOG_ROLL (1024 * 1024)
+#endif
 
 /*
  * Two phases:
@@ -45,6 +56,7 @@ static char   g_boot[BL_BOOT_CAP];
 static size_t g_boot_len;
 static int    g_dropped;
 static FILE  *g_fp;
+static volatile int g_fd = -1;                                /* g_fp's, for the crash handler */
 
 static pthread_mutex_t g_q_lock  = PTHREAD_MUTEX_INITIALIZER;  /* the queue */
 static pthread_mutex_t g_io_lock = PTHREAD_MUTEX_INITIALIZER;  /* g_fp writes */
@@ -224,6 +236,7 @@ void eng_boot_log(const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
+    eng_log_private(line, sizeof line);
 
     printf("GhostPlay: %s\n", line);
     fflush(stdout);
@@ -272,7 +285,10 @@ void eng_boot_log(const char *fmt, ...)
 void eng_boot_log_flush(void)
 {
     if (!g_fp) {
-        mkdir("/data/ghostplay", 0777);
+        struct stat st;
+        mkdir(ENG_LOG_DIR, 0777);
+        if (stat(ENG_LOG_PATH, &st) == 0 && st.st_size > ENG_LOG_ROLL)
+            rename(ENG_LOG_PATH, ENG_LOG_OLD);
         FILE *fp = fopen(ENG_LOG_PATH, "a");
         if (!fp)
             return;   /* /data not reachable yet (sandbox still closed) - try again next call */
@@ -286,6 +302,7 @@ void eng_boot_log_flush(void)
             fwrite(g_boot, 1, g_boot_len, fp);
             g_boot_len = 0;
         }
+        g_fd = fileno(fp);
         g_fp = fp;
         pthread_mutex_unlock(&g_q_lock);
         pthread_mutex_unlock(&g_io_lock);
@@ -325,10 +342,33 @@ void eng_boot_log_crash_drain(int fd)
      * at the instant of the crash may be torn. */
     if (fd < 0)
         return;
-    if (g_q_len && g_q_len <= BL_QUEUE_CAP)
-        (void)write(fd, g_q, g_q_len);
-    else if (!g_fp && g_boot_len && g_boot_len <= BL_BOOT_CAP)
-        (void)write(fd, g_boot, g_boot_len);
+    if (g_q_len && g_q_len <= BL_QUEUE_CAP) {
+        (void)!write(fd, g_q, g_q_len);
+        g_q_len = 0;
+    } else if (!g_fp && g_boot_len && g_boot_len <= BL_BOOT_CAP) {
+        (void)!write(fd, g_boot, g_boot_len);
+        g_boot_len = 0;
+    }
+}
+
+void eng_boot_log_crash(const char *line)
+{
+    /* The writer thread may hold lines it has taken from the queue and not
+     * written yet: give it a moment, or they would land after the crash or be
+     * lost. The crash may also be in that very thread, so the wait ends. */
+    int have = 0;
+    for (int i = 0; i < 50 && !(have = pthread_mutex_trylock(&g_io_lock) == 0); i++)
+        usleep(5000);
+    int fd = g_fd;
+    if (fd < 0)     /* crashed before the log was opened */
+        fd = open(ENG_LOG_PATH, O_WRONLY | O_APPEND | O_CREAT, 0666);
+    if (fd >= 0) {
+        eng_boot_log_crash_drain(fd);
+        (void)!write(fd, line, strlen(line));
+        fsync(fd);
+    }
+    if (have)
+        pthread_mutex_unlock(&g_io_lock);
 }
 
 #else  /* host / payload */
@@ -337,5 +377,6 @@ void eng_boot_log(const char *fmt, ...) { (void)fmt; }
 void eng_boot_log_flush(void) {}
 void eng_boot_log_kick(void) {}
 void eng_boot_log_crash_drain(int fd) { (void)fd; }
+void eng_boot_log_crash(const char *line) { (void)line; }
 
 #endif

@@ -43,6 +43,7 @@ import repeat from './assets/i/repeat.png';
 import replay from './assets/i/replay.png';
 import rss from './assets/i/rss.png';
 import search from './assets/i/search.png';
+import send from './assets/i/send.png';
 import server from './assets/i/server.png';
 import settings from './assets/i/settings.png';
 import share from './assets/i/share.png';
@@ -102,6 +103,7 @@ import repeatBig from './assets/ib/repeat.png';
 import replayBig from './assets/ib/replay.png';
 import rssBig from './assets/ib/rss.png';
 import searchBig from './assets/ib/search.png';
+import sendBig from './assets/ib/send.png';
 import serverBig from './assets/ib/server.png';
 import settingsBig from './assets/ib/settings.png';
 import shareBig from './assets/ib/share.png';
@@ -162,6 +164,7 @@ export const ICONS = {
   replay: [replay, replayBig],
   rss: [rss, rssBig],
   search: [search, searchBig],
+  send: [send, sendBig],
   server: [server, serverBig],
   settings: [settings, settingsBig],
   share: [share, shareBig],

@@ -279,7 +279,8 @@ static void *worker(void *arg)
         free(data);
         if (ok && blur > 0)
             ui_image_blur(&img, blur);
-        eng_bt("image: %s %dx%d %.100s", ok ? "ok" : "FAILED", img.w, img.h, url);
+        char what[96];
+        eng_bt("image: %s %dx%d %s", ok ? "ok" : "FAILED", img.w, img.h, eng_log_place(url, what, sizeof what));
 
         pthread_mutex_lock(&s_lock);
         if (next->discard || next->state != LOADING) {

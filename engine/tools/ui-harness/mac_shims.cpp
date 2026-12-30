@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdarg>
+#include <cstdlib>
 #include <cstring>
 #include <dirent.h>
 #include <fcntl.h>
@@ -39,15 +40,24 @@ int sceKernelClose(int fd) { return close(fd); }
 int sceUserServiceGetForegroundUser(int *user) { *user = 1; return 0; }
 int sceUserServiceGetUserName(int, char *name, std::size_t size) { std::snprintf(name, size, "harness"); return 0; }
 int sceKernelSendNotificationRequest(int, void *, std::size_t, int) { return 0; }
+int sceKernelGetSystemSwVersion(void *version) { *reinterpret_cast<unsigned *>(static_cast<char *>(version) + 36) = 0x14230000; return 0; }
+// The helper, as far as a report asks it (GP_HARNESS_NO_HELPER=1: nothing on its port).
+int gp_helper_ask(const char *request, char *reply, std::size_t size) {
+  if (std::getenv("GP_HARNESS_NO_HELPER") || std::strcmp(request, "log\n")) return -1;
+  std::snprintf(reply, size, "ok helper 3 on firmware 14.23\x1f" "disc: drive opened\x1f" "disc: read stopped at 1048576: Input/output error");
+  return 0;
+}
+void eng_boot_log(const char *fmt, ...);
 // Time zone 0 (UTC), no summer time, 24-hour clock.
 int sceSystemServiceParamGetInt(int id, int *value) { *value = id == 3 ? 1 : 0; return 0; }
 void gp_log(const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
-  std::printf("[log] ");
-  std::vprintf(fmt, ap);
-  std::printf("\n");
+  char line[1024];
+  std::vsnprintf(line, sizeof line, fmt, ap);
   va_end(ap);
+  std::printf("[log] %s\n", line);
+  eng_boot_log("GhostPlay: %s", line);   // into the log a report sends, as on the console
 }
 void gp_ui_vibrate(float, float) {}
 }

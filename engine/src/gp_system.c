@@ -55,7 +55,7 @@ int sceKernelLoadStartModule(const char *path, size_t argc, const void *argv, ui
 int sceKernelDlsym(int handle, const char *name, void **addr);
 
 #define HELPER_PORT 9089
-#define HELPER_VERSION 2   /* the copy in /app0 (VERSION in helper/ghostplay-helper.c) */
+#define HELPER_VERSION 3   /* the copy in /app0 (VERSION in helper/ghostplay-helper.c) */
 
 static int (*sceShellCoreUtilExitApp)(void);
 
@@ -295,6 +295,11 @@ void gp_phase(const char *phase)
 {
     s_phase = phase;
     s_since = mono_us();
+}
+
+const char *gp_phase_now(void)
+{
+    return s_phase;
 }
 
 static void *watchdog(void *arg)

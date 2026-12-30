@@ -28,7 +28,9 @@ void toast(const char *title, const char *msg)
     snprintf(s_title, sizeof s_title, "%s", title ? title : "");
     snprintf(s_msg, sizeof s_msg, "%s", msg ? msg : "");
     s_until = now_s() + 3.0;
-    eng_bt("toast: %s - %s", s_title, s_msg);
+    /* A chapter's or a subtitle file's name says what was watched. */
+    const int name = !strcmp(s_title, "CHAPTER") || !strcmp(s_title, "SUBTITLES");
+    eng_bt("toast: %s%s%s", s_title, name ? "" : " - ", name ? "" : s_msg);
 }
 
 void draw_prospero_toast(uint32_t *fb)

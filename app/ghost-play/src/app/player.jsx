@@ -609,6 +609,12 @@ export function PlayerScreen({hide}) {
     appEvents.emit('progress');
     nav.pop();
   }, [nav]);
+  // From the page that says it won't play: the report starts with what this was.
+  const report = useCallback(() => {
+    const torrent = /^(?:torrent:|magnet:)/i.test(player.get().target?.stream?.url || '');
+    stop();
+    nav.push('report', {problem: torrent ? 'torrent' : 'play'});
+  }, [nav, stop]);
   // The end closes the player, unless the next episode is about to start.
   // A song's queue moves on by itself (engine.js); the screen closes once it has run out.
   useEffect(() => {
@@ -675,7 +681,10 @@ export function PlayerScreen({hide}) {
             <FocusScope trap autoFocus focusKey="player-error">
               <View className="absolute inset-0 items-center justify-center gap-[20px] bg-ink/85">
                 <Text className="font-heavy text-[24px] text-snow">{error || "This song couldn't be played"}</Text>
-                <Button icon="back" label="Back" onPress={stop} autoFocus />
+                <View className="flex-row gap-[16px]">
+                  <Button icon="back" label="Back" onPress={stop} autoFocus />
+                  <Button icon="send" label="Send a report" onPress={report} />
+                </View>
               </View>
             </FocusScope>
           ) : null}
@@ -736,7 +745,10 @@ export function PlayerScreen({hide}) {
           <FocusScope trap autoFocus focusKey="player-error">
             <View className="absolute inset-0 items-center justify-center gap-[20px] bg-ink/85">
               <Text className="font-heavy text-[24px] text-snow">{error || "This video couldn't be played"}</Text>
-              <Button icon="back" label="Back" onPress={stop} autoFocus />
+              <View className="flex-row gap-[16px]">
+                <Button icon="back" label="Back" onPress={stop} autoFocus />
+                <Button icon="send" label="Send a report" onPress={report} />
+              </View>
             </View>
           </FocusScope>
         ) : null}

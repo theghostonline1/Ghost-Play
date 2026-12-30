@@ -10,6 +10,7 @@ import {openPlayer} from '../data/engine.js';
 import {job} from '../data/native.js';
 import {gb, stopBackup, useBackup} from '../data/discs.js';
 import {openMenu} from '../app/menus.jsx';
+import {failed} from '../app/events.js';
 import {BackupPanel, backUpTo} from '../app/backup.jsx';
 import {Hints, clock} from '../../ui.jsx';
 
@@ -45,8 +46,8 @@ export function DiscScreen({params, hide, covered}) {
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    job('disc.info', {path: entry.url}).then(r => (r?.error ? setError(r.error) : setInfo(r)))
-      .catch(e => setError(e?.message || String(e)));
+    job('disc.info', {path: entry.url}).then(r => (r?.error ? setError(failed('disc', r.error)) : setInfo(r)))
+      .catch(e => setError(failed('disc', e)));
   }, [entry.url]);
 
   // Nothing focusable while it loads or when it fails: Circle is taken here then.

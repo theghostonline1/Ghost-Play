@@ -92,6 +92,24 @@ hold files over 4 GB. The drive reads at 20 to 40 MB/s, so a 66 GB disc takes ab
 minutes. If a backup gets cut short, back up the same disc to the same place and it
 carries on.
 
+## Something not working?
+
+Open Settings > About > Send a report. When a video won't play, the page that says so has
+a button for it too.
+
+1. Pick what went wrong, and add a note if you like.
+2. Look at what goes along: Ghost Play's log, the log from before, the record of the last
+   crash, the helper's log, and a list of your changed settings and how many sources of each
+   kind you have. You can switch off everything but the first.
+3. Send it. You get a number. Post it in [#ghost-play](https://discord.gg/rN3tCeffvj) so I
+   know which report is yours.
+
+Only I can read it. Addresses, logins, keys, links and the names of your files are taken out
+before it's sent, and nothing is sent until you press the button. If Ghost Play crashed, start
+it again and send the report then, the crash is still in the log.
+
+If Ghost Play doesn't start at all, tell me in #ghost-play which firmware you're on.
+
 ## Browser extension
 
 In Chrome or Edge, open `chrome://extensions`, turn on Developer mode and load
@@ -121,7 +139,12 @@ SDK's master branch has). If the one with FFmpeg is older, name a newer one for 
     export GP_HELPER_SDK=/path/to/newer/ps5-payload-sdk
 
 The build stops when that SDK or the finished helper lacks a firmware from 5.50 to 14.42
-(`engine/tools/payload_firmware.py`). `engine/tools/tests/run.sh` checks the same.
+(`engine/tools/payload_firmware.py`). `engine/tools/tests/run.sh` checks the same, and that
+the log and a crash's last line reach the file.
+
+`node --import ./app/tools/jstest/register.mjs app/tools/jstest/report.test.mjs` checks that
+nothing private is in a report. The version is in `app/ghost-play/src/version.js`,
+`app/ghost-play/app.json` and `engine/ui/gp_version.h`, and that test stops when they differ.
 
 Trakt and SIMKL only talk to registered apps, so they stay hidden until you put
 your own client ids in `app/ghost-play/src/data/keys.js`.
@@ -132,7 +155,7 @@ If Ghost Play is how you watch on your PS5 now, you can buy me a coffee.
 
 <a href="https://buymeacoffee.com/theghostonline"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy Me a Coffee" height="50"></a> <a href="https://ko-fi.com/theghostonline"><img src="https://raw.githubusercontent.com/theghostonline1/.github/main/assets/kofi-button.png" alt="Support on Ko-fi" height="50"></a>
 
-Can't donate? A star or a bug report with your firmware and what you were playing helps too.
+Can't donate? A star or a report from the app (Settings > About) helps too.
 Every release gets posted on Discord, and it's the quickest place to get help: [#ghost-play](https://discord.gg/rN3tCeffvj).
 
 ## Credits

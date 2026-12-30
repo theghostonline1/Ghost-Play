@@ -21,6 +21,7 @@
 // disc goes to the same place.
 #include "gp_disc.h"
 #include "gp_drive.h"
+#include "eng_log_private.h"
 
 #include "cJSON.h"
 
@@ -587,8 +588,13 @@ void run_backup(std::string dev, std::string kind, uint32_t playlist, std::strin
   g_backup.running = false;
   g_backup.state = rc == 0 ? "done" : rc == 1 ? "stopped" : "failed";
   g_backup.error = why;
-  gp_log("disc: backup %s %s: %s %s (%llu of %llu bytes, %u unreadable sectors)", kind.c_str(), path.c_str(),
-         g_backup.state.c_str(), why, static_cast<unsigned long long>(g_backup.done),
+  // The disc's name is in the path, and the path in some of the reasons.
+  char place[96];
+  eng_log_place(path.c_str(), place, sizeof place);
+  std::string reason = why;
+  if (const auto at = reason.find(path); at != std::string::npos) reason.replace(at, path.size(), place);
+  gp_log("disc: backup %s to %s: %s %s (%llu of %llu bytes, %u unreadable sectors)", kind.c_str(), place,
+         g_backup.state.c_str(), reason.c_str(), static_cast<unsigned long long>(g_backup.done),
          static_cast<unsigned long long>(g_backup.total), g_backup.bad);
 }
 
@@ -628,7 +634,9 @@ std::string backup_start(const cJSON *args) {
   g_backup.rate = g_backup.sampled_at = g_backup.ticked_at = 0;
   g_backup.cancel = false;
   const uint32_t playlist = static_cast<uint32_t>(num(args, "playlist", 0));
-  gp_log("disc: backup %s of %s (title %u) to %s%s", kind.c_str(), dev.c_str(), playlist, path.c_str(), resume ? ", continuing" : "");
+  char from[96], to[96];
+  gp_log("disc: backup %s of %s (title %u) to %s%s", kind.c_str(), files ? eng_log_place(dev.c_str(), from, sizeof from) : dev.c_str(),
+         playlist, eng_log_place(path.c_str(), to, sizeof to), resume ? ", continuing" : "");
   std::thread(run_backup, dev, kind, playlist, path).detach();
   return "{\"path\":" + quote(path) + ",\"resume\":" + flag(resume) + "}";
 }

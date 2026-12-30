@@ -36,6 +36,7 @@ void gp_log(const char *fmt, ...);
  * long it stayed when it moves on. */
 void gp_watchdog_start(void);
 void gp_phase(const char *phase);
+const char *gp_phase_now(void);
 
 #ifdef __cplusplus
 }

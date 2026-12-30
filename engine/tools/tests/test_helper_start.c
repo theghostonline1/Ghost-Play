@@ -26,7 +26,7 @@ static int open_own(const char *path, int flags) { return !strcmp(path, "/app0/g
 static int short_sleep(unsigned us) { return usleep(us / 100); }
 
 #define HELPER_PORT 9089
-#define HELPER_VERSION 2
+#define HELPER_VERSION 3
 #define eng_bt(...) (printf("  log: " __VA_ARGS__), printf("\n"))
 #undef htons
 #define htons(p) port_of(p)
@@ -58,7 +58,7 @@ static void *helper(void *arg)
         const int c = accept(s, NULL, NULL);
         char line[64] = {0};
         if (c < 0 || recv(c, line, sizeof line - 1, 0) <= 0) { close(c); continue; }
-        const char *say = !strncmp(line, "version", 7) ? "ok 2\n" : "ok\n";
+        const char *say = !strncmp(line, "version", 7) ? "ok 3\n" : "ok\n";
         send(c, say, strlen(say), 0);
         close(c);
     }

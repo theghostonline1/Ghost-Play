@@ -393,8 +393,8 @@ void app_subs_open(AVFormatContext *fmt, int video_stream)
             continue;
         }
         s_stream_map[i] = s_ntracks++;
-        eng_bt("subs: track %d stream %u %s lang=%s title='%s'%s%s", s_ntracks - 1, i,
-               t->info.codec, t->info.lang, t->info.title, t->info.forced ? " forced" : "",
+        eng_bt("subs: track %d stream %u %s lang=%s%s%s%s", s_ntracks - 1, i,
+               t->info.codec, t->info.lang, t->info.title[0] ? " titled" : "", t->info.forced ? " forced" : "",
                t->info.is_default ? " default" : "");
     }
     pthread_mutex_unlock(&s_lock);

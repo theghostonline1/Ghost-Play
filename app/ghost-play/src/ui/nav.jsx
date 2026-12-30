@@ -13,6 +13,9 @@ export const useNav = () => useContext(NavContext);
 
 export const TABS = ['home', 'library', 'sources', 'search', 'settings'];
 
+// Where the player was goes into the log: the first thing to know about a crash.
+const went = (name, params) => console.log(`screen: ${name}${params?.kind ? ` ${params.kind}` : params?.service ? ` ${params.service}` : ''}`);
+
 export function Navigator({screens, initialTab = 'home', onTabChange, chrome, children}) {
   const ids = useRef(0);
   const [tab, setTab] = useState(initialTab);
@@ -22,14 +25,17 @@ export function Navigator({screens, initialTab = 'home', onTabChange, chrome, ch
   const restore = useRef(false);
 
   const push = useCallback((name, params = {}) => {
+    went(name, params);
     setPages(stack => [...stack, {name, params, key: `${name}-${++ids.current}`}]);
   }, []);
   const pop = useCallback(() => {
     restore.current = true;
+    went('back');
     setPages(stack => stack.slice(0, -1));
     return true;
   }, []);
   const replace = useCallback((name, params = {}) => {
+    went(name, params);
     setPages(stack => [...stack.slice(0, -1), {name, params, key: `${name}-${++ids.current}`}]);
   }, []);
   const popTo = useCallback(predicate => {
@@ -40,6 +46,7 @@ export function Navigator({screens, initialTab = 'home', onTabChange, chrome, ch
     });
   }, []);
   const selectTab = useCallback(next => {
+    went(next);
     setPages([]);
     setTab(next);
     onTabChange?.(next);

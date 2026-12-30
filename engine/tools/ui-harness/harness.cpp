@@ -10,6 +10,7 @@
 #include "image_loader.hpp"
 #include "network.hpp"
 #include "text_shaper.hpp"
+#include "gp_report.h"
 #include "gp_ui_backend.h"
 #include "host_api.hpp"
 #include "js_heap.hpp"
@@ -28,6 +29,8 @@ extern "C" {
 #include "er_scene.h"
 #include "native_renderer.h"
 void er_register_assets(void);
+void eng_boot_log_flush(void);
+void gp_log(const char *fmt, ...);
 }
 
 namespace {
@@ -37,7 +40,7 @@ std::int64_t now_us() {
   return duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
-void react_log(const char *line) { std::printf("[ui] %s\n", line); }
+void react_log(const char *line) { gp_log("ui: %s", line); }
 
 void install_globals(JSContext *ctx) {
   ps5_react_install_host_api(ctx);
@@ -85,6 +88,12 @@ void player_frame() {
     g_position = 0;
     gp_bridge_set_playing(1);
     std::free(request);
+    if (const char *why = std::getenv("GP_HARNESS_PLAY_ERROR")) {   // nothing plays: the page that says so
+      g_position = -1;
+      gp_log("player: error: %s", why);
+      gp_bridge_set_state(("{\"open\":false,\"state\":\"error\",\"position\":0,\"duration\":0,\"error\":\"" + std::string(why) + "\"}").c_str());
+      gp_bridge_set_playing(0);
+    }
   }
   for (gp_cmd c; gp_bridge_next_command(&c);) {
     std::printf("[harness] command %d index=%d value=%.2f\n", c.kind, c.index, c.value);
@@ -129,6 +138,8 @@ int main(int argc, char **argv) {
   const std::string source = bundle.str();
   const std::string out = argv[2];
 
+  gp_report_start();
+  eng_boot_log_flush();
   if (gp_ui_backend_init(1920, 1080) != 0) return 1;
   images::set_cache_bytes(48u << 20);
   const bool net = network::start();
@@ -184,5 +195,7 @@ int main(int argc, char **argv) {
     }
   }
   er_runtime_shutdown();
-  return 0;
+  eng_boot_log_flush();
+  std::fflush(stdout);
+  std::_Exit(0);  // the picture loader's thread still runs: it must not outlive its own mutex
 }

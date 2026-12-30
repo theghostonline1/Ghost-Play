@@ -2,6 +2,7 @@
 // FTPS, WebDAV and DLNA's HTTP) and libxml2 (WebDAV and DLNA replies).
 #include "gp_vfs.h"
 #include "gp_torrent.h"
+#include "eng_log_private.h"
 
 #include <curl/curl.h>
 #include <libssh2.h>
@@ -676,6 +677,22 @@ bool dlna_list(const Url &u, std::vector<gp_vfs_entry> &out, std::string &error)
 
 // --- public: listing ------------------------------------------------------------------------
 
+// What failed, for the log: the kind of address and the reason, which the libraries like to write with
+// the server's name, the account or the folder in it.
+static void log_failure(const char *what, const Url &u, const std::string &url, std::string error) {
+  std::vector<std::string> parts = {u.path, u.host, u.user, u.pass};
+  for (size_t at = 1, end; at < u.path.size(); at = end + 1) {   // a share's or a folder's name by itself
+    end = std::min(u.path.find('/', at), u.path.size());
+    if (end - at > 2) parts.push_back(u.path.substr(at, end - at));
+  }
+  for (const std::string &part : parts) {
+    if (part.size() < 2) continue;
+    for (size_t at = 0; (at = error.find(part, at)) != std::string::npos; at += 9) error.replace(at, part.size(), "<private>");
+  }
+  char place[96];
+  gp_log("vfs: %s %s failed: %s", what, eng_log_place(url.c_str(), place, sizeof place), error.c_str());
+}
+
 bool gp_vfs_list(const std::string &url, std::vector<gp_vfs_entry> &out, std::string &error) {
   Url u;
   if (!parse(url, u)) { error = "not an address Ghost Play can open"; return false; }
@@ -687,7 +704,7 @@ bool gp_vfs_list(const std::string &url, std::vector<gp_vfs_entry> &out, std::st
   else if (u.scheme == "dav" || u.scheme == "davs") ok = dav_list(u, out, error);
   else if (u.scheme == "dlna") ok = dlna_list(u, out, error);
   else error = "unsupported address: " + u.scheme;
-  if (!ok) gp_log("vfs: list %s://%s%s failed: %s", u.scheme.c_str(), u.host.c_str(), u.path.c_str(), error.c_str());
+  if (!ok) log_failure("list", u, url, error);
   return ok;
 }
 
@@ -961,7 +978,7 @@ gp_vfs_file *gp_vfs_open(const char *raw, char *error_out, size_t error_size) {
     error = "unsupported address: " + u.scheme;
   }
   if (!result) {
-    gp_log("vfs: open %s://%s%s failed: %s", u.scheme.c_str(), u.host.c_str(), u.path.c_str(), error.c_str());
+    log_failure("open", u, raw, error);
     if (error_out && error_size) snprintf(error_out, error_size, "%s", error.c_str());
   }
   return result;

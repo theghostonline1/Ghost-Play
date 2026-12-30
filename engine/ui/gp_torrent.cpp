@@ -456,7 +456,7 @@ void on_extended(Peer &p, Torrent &t, uint8_t ext, const std::string &payload) {
     uint8_t digest[20];
     SHA1(reinterpret_cast<const uint8_t *>(t.meta_buf.data()), t.meta_buf.size(), digest);
     if (memcmp(digest, t.ih, 20) == 0 && set_info(t, t.meta_buf)) {
-      gp_log("torrent: %s metadata from peers (%zu files, %d pieces)", t.name.c_str(), t.files.size(), t.npieces);
+      gp_log("torrent: metadata from peers (%zu files, %d pieces)", t.files.size(), t.npieces);
       g_arrived.notify_all();
     } else {
       std::fill(t.meta_got.begin(), t.meta_got.end(), 0);

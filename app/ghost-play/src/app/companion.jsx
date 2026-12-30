@@ -9,10 +9,12 @@ import {addTorrent} from '../data/sources.js';
 import {closePlayer, player, seekBy, seekTo, togglePause} from '../data/engine.js';
 import {playFile} from './player.jsx';
 import {prefs} from '../settings.js';
+import {keepPrivate} from '../data/private.js';
 
 const KEYS = new Set(['up', 'down', 'left', 'right', 'confirm', 'back', 'l1', 'r1', 'l2', 'r2', 'triangle', 'square', 'options']);
 
 export async function openLink(nav, url, title) {
+  keepPrivate(url, title);
   if (/^magnet:|\.torrent(\?|$)/i.test(url)) {
     try {
       await addTorrent(url);

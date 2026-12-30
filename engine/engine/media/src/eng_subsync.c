@@ -43,6 +43,7 @@
 #include <libswresample/swresample.h>
 
 #include "eng_boot_log.h"
+#include "eng_log_private.h"
 
 #define SS_RATE         8000
 #define SS_FRAME_SMP    80                  /* 10 ms at 8 kHz              */
@@ -568,7 +569,8 @@ int eng_subsync_analyse(const char *media_path, int audio_stream,
     c.fmt->interrupt_callback.callback = ss_interrupt;
     c.fmt->interrupt_callback.opaque = (void *)cancel;
     if (avformat_open_input(&c.fmt, media_path, NULL, NULL) < 0) {
-        eng_log("subsync: open failed: %s", media_path);
+        char what[96];
+        eng_log("subsync: open failed: %s", eng_log_place(media_path, what, sizeof what));
         c.fmt = NULL;       /* freed by avformat_open_input on failure */
         goto done;
     }

@@ -6,6 +6,7 @@ import {View, Text, FocusScope} from '@ps5-react/core';
 import {COLOR, Icon, px} from '../ui/kit.jsx';
 import {useNav} from '../ui/nav.jsx';
 import {appEvents} from '../app/events.js';
+import {keepPrivate} from '../data/private.js';
 import {Hints} from '../../ui.jsx';
 
 const LETTERS = ['1234567890', 'qwertyuiop', 'asdfghjkl\'', 'zxcvbnm,.-'];
@@ -18,6 +19,17 @@ const EXTRAS = {
   password: [],
 };
 const KEY_W = 82, GAP = 8;
+
+// The field holds one line. Of a longer text it shows the part around the cursor, going by about how
+// wide each letter is; the field cuts what is left over.
+const letterWidth = ch => (/[ijlIft.,:;'|!()[\]/ -]/.test(ch) ? 8 : /[mwMW@%]/.test(ch) ? 21 : /[A-Z•]/.test(ch) ? 16 : 13);
+function around(text, cursor, room) {
+  let from = cursor, to = cursor, used = 0;
+  while (from > 0 && used < room * 0.75) used += letterWidth(text[--from]);
+  while (to < text.length && used < room) used += letterWidth(text[to++]);
+  while (from > 0 && used < room) used += letterWidth(text[--from]);
+  return [`${from > 0 ? '…' : ''}${text.slice(from, cursor)}`, `${text.slice(cursor, to)}${to < text.length ? '…' : ''}`];
+}
 
 const Key = memo(function Key({label, icon, width = KEY_W, onPress, active, autoFocus}) {
   const [focused, setFocused] = useState(false);
@@ -73,15 +85,16 @@ export function KeyboardScreen({params, hide, covered}) {
   const rows = symbols ? SYMBOLS : LETTERS;
   const shown = reveal ? value : '•'.repeat(value.length);
   const width = 10 * KEY_W + 9 * GAP;
+  const [before, after] = around(shown, cursor, width - 90);
   return (
     <FocusScope autoFocus trap focusKey="keyboard" inert={covered} onBack={() => { nav.pop(); return true; }} onAction={onAction}>
       <View className={hide ? 'hidden' : 'absolute inset-0 items-center'}>
         <View style={{width: px(width), marginTop: px(70)}} className="gap-[14px]">
           <Text className="font-heavy text-[26px] text-snow">{title}</Text>
-          <View className="h-[64px] rounded-2xl bg-panel/75 border-2 border-accent flex-row items-center px-[20px]">
-            <Text numberOfLines={1} className="font-semi text-[22px] text-snow">{shown.slice(0, cursor)}</Text>
+          <View className="h-[64px] rounded-2xl bg-panel/75 border-2 border-accent flex-row items-center px-[20px] overflow-hidden">
+            <Text numberOfLines={1} className="font-semi text-[22px] text-snow">{before}</Text>
             <View className="w-[3px] h-[30px] bg-accent-hi mx-[2px]" />
-            <Text numberOfLines={1} className="font-semi text-[22px] text-snow">{shown.slice(cursor)}</Text>
+            <Text numberOfLines={1} className="font-semi text-[22px] text-snow">{after}</Text>
             {!value ? <Text className="font-mid text-[20px] text-muted">{params.placeholder || ''}</Text> : null}
           </View>
           {EXTRAS[kind]?.length ? (
@@ -115,11 +128,12 @@ export function KeyboardScreen({params, hide, covered}) {
   );
 }
 
-/** Opens the keyboard and resolves with the text, or null when the user backs out. */
-export function askText(nav, {title, value = '', kind = 'text', placeholder = ''}) {
+/** Opens the keyboard and resolves with the text, or null when the user backs out. What is typed stays
+ * out of the log and of reports, unless it is written to be read (shared). */
+export function askText(nav, {title, value = '', kind = 'text', placeholder = '', shared = false}) {
   return new Promise(resolve => {
     let answered = false;
-    nav.push('keyboard', {title, value, kind, placeholder, onDone: text => { answered = true; resolve(text); }});
+    nav.push('keyboard', {title, value, kind, placeholder, onDone: text => { answered = true; if (!shared) keepPrivate(text); resolve(text); }});
     askText.cancel = () => { if (!answered) resolve(null); };
   });
 }

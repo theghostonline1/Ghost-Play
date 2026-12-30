@@ -7,7 +7,7 @@ import {Ambient, Art, Button, COLOR, Icon, PosterCard, ProgressBar, SectionTitle
 import {useNav} from '../ui/nav.jsx';
 import {episodeProgress, isInProgress, isWatched, loadAll, loadMeta, cachedMeta, loadTitleState, nextEpisode, setWatched,
   toggleLibrary} from '../data/engine.js';
-import {appEvents, toast} from '../app/events.js';
+import {appEvents, failed, toast} from '../app/events.js';
 import {quickPlay} from '../app/player.jsx';
 import {episodeCode, remainingLabel, runtimeLabel} from '../format.js';
 import {Hints} from '../../ui.jsx';
@@ -65,7 +65,7 @@ export function DetailsScreen({params, hide, covered}) {
   useEffect(() => {
     let live = true;
     loadMeta(params.type, params.id).then(full => { if (live) { setMeta(full); loadState(full); } })
-      .catch(e => { if (live) setError(e?.message || String(e)); });
+      .catch(e => { if (live) setError(failed('details', e)); });
     return () => { live = false; };
   }, [params.type, params.id, loadState]);
   useEffect(() => appEvents.on('progress', () => loadState(meta)), [meta, loadState]);

@@ -3,6 +3,7 @@
 #include "gp_thumbs.h"
 #include "gp_disc.h"
 #include "gp_iptv.h"
+#include "gp_report.h"
 #include "gp_torrent.h"
 #include "gp_vfs.h"
 
@@ -130,6 +131,7 @@ const Service kServices[] = {
     {"vfs.text", vfs_text},
     {"http.fetch", http_fetch},
     {"file.hash", file_hash},
+    {"report.logs", [](const cJSON *) { return gp_report_logs(); }},
 };
 
 bool prefixed(const std::string &name, const char *prefix) { return name.rfind(prefix, 0) == 0; }

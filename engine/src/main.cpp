@@ -10,6 +10,7 @@
 #include "eng_jailbreak.h"
 #include "app_player.h"
 #include "gp_bridge.h"
+#include "gp_report.h"
 #include "gp_system.h"
 #include "gp_ui.h"
 #include "ui_canvas.h"
@@ -43,6 +44,7 @@ int sceUserServiceGetLoginUserIdList(int user_ids[4]);
 int scePadInit(void);
 int sceKernelSendNotificationRequest(int, void *, unsigned long, int);
 int sceSystemServiceHideSplashScreen(void);
+int sceKernelDebugOutText(int, const char *);
 extern int g_ps5_user_id;
 extern pp_playback g_pp_pb;
 }
@@ -81,12 +83,24 @@ void av_log_to_boot_log(void *, int level, const char *fmt, va_list vl)
         eng_bt("ffmpeg[%d]: %s", level, line);
 }
 
-/* With the default action back, the faulting instruction runs again and the
- * kernel's crash report (klog: registers, backtrace) describes the real fault.
+void *app_main(void *);
+
+/* The line goes straight into the log file, after everything still queued: a
+ * player's report has it, the kernel's own crash report (klog) it has not.
+ * With the default action back, the faulting instruction then runs again and
+ * that kernel report (registers, backtrace) describes the real fault.
  * Not _exit(): that faults in an app process (SIGSYS). */
-void crash_handler(int sig, siginfo_t *si, void *)
+void crash_handler(int sig, siginfo_t *si, void *context)
 {
-    eng_bt("ghostplay: CRASH signal=%d addr=%p", sig, si ? si->si_addr : nullptr);
+    static volatile sig_atomic_t s_told;
+    if (!s_told) {      /* a fault in here must not come back here */
+        s_told = 1;
+        char line[320];
+        gp_report_crash_line(sig, si ? si->si_addr : nullptr, gp_phase_now(), context,
+                             reinterpret_cast<const void *>(&app_main), line, sizeof line);
+        eng_boot_log_crash(line);
+        sceKernelDebugOutText(0, line);
+    }
     signal(sig, SIG_DFL);
 }
 
@@ -100,6 +114,8 @@ void install_crash_handler()
     sigaction(SIGSEGV, &sa, nullptr);
     sigaction(SIGBUS, &sa, nullptr);
     sigaction(SIGABRT, &sa, nullptr);
+    sigaction(SIGILL, &sa, nullptr);
+    sigaction(SIGFPE, &sa, nullptr);
 }
 
 /* Display, decoders and controller, in the engine's order: the decoder probes
@@ -130,7 +146,7 @@ int init_hardware()
     int users[4] = {0};
     sceUserServiceGetLoginUserIdList(users);
     g_ps5_user_id = users[0];
-    eng_bt("ghostplay: user %d", users[0]);
+    eng_bt("ghostplay: user %s", users[0] > 0 ? "signed in" : "not known");
     app_player_init(users[0]);
     return 0;
 }
@@ -187,8 +203,6 @@ void draw_placeholder()
     eng_agc_runtime_present();
 }
 
-void *app_main(void *);
-
 } // namespace
 
 /* Everything runs on one thread with an 8 MiB stack, as PS5 React's own host does: the
@@ -212,7 +226,7 @@ namespace {
 
 void *app_main(void *)
 {
-    eng_bt("ghostplay: app start");
+    gp_report_start();
     check_imports();
     if (init_hardware() != 0) {
         notify("Ghost Play: the display could not be started");

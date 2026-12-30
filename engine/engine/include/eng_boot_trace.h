@@ -20,7 +20,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "eng_boot_log.h"   /* eng_bt lines also land in /mnt/usb0/engine.log */
+#include "eng_boot_log.h"   /* eng_bt lines also land in engine.log */
+#include "eng_log_private.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,6 +41,7 @@ static inline void eng_bt_(const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(r.msg, sizeof r.msg, fmt, ap);
     va_end(ap);
+    eng_log_private(r.msg, sizeof r.msg);   /* the kernel log and the popup too */
 
 #ifdef ENG_BOOT_TRACE_POPUP
     /* On-screen popup - opt-in (--breadcrumbs), for watching the TV without

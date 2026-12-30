@@ -5,6 +5,7 @@
 #include "gp_disc.h"
 #include "gp_drive.h"
 #include "eng_audio_fx.h"
+#include "eng_log_private.h"
 
 extern "C" {
 void eng_agc_set_view_adjust(float aspect, float zoom);
@@ -356,7 +357,8 @@ std::string handle(const std::string &name, const cJSON *args) {
     g_session++;
     // Something playing ends first; the menus' loop then takes this request.
     if (g_playing) g_commands.push_back({GP_CMD_STOP, -1, 0});
-    gp_log("bridge: open %s (session %d)", str(args, "title").c_str(), g_session);
+    char what[96];
+    gp_log("bridge: open %s (session %d)", eng_log_place(str(args, "url").c_str(), what, sizeof what), g_session);
     return "{\"ok\":true,\"session\":" + std::to_string(g_session) + "}";
   }
   struct Simple { const char *name; int kind; };

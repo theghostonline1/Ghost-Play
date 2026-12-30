@@ -8,6 +8,7 @@ import {View, Text, FocusScope, ScrollView} from '@ps5-react/core';
 import {Button, COLOR, Icon, Spinner, px} from '../ui/kit.jsx';
 import {useNav} from '../ui/nav.jsx';
 import {openMenu} from '../app/menus.jsx';
+import {failed} from '../app/events.js';
 import {playFile} from '../app/player.jsx';
 import {BackupPanel, Panel, backUpTo} from '../app/backup.jsx';
 import {Hints, clock} from '../../ui.jsx';
@@ -66,7 +67,7 @@ export function DriveScreen({params, hide, covered}) {
 
   const load = useCallback(() => {
     setError('');
-    return driveState(dev).then(setDrive).catch(e => setError(e?.message || String(e)));
+    return driveState(dev).then(setDrive).catch(e => setError(failed('drive', e)));
   }, [dev]);
   useEffect(() => { load(); }, [load]);
   // An empty drive, or one spinning a disc up: look again, so the disc shows when it is ready.

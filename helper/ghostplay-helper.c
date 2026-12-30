@@ -13,7 +13,8 @@
  * "disc" when it reads a disc drive (see disc()), and "statfs <path>" for what
  * a title may not ask itself (see space()).
  * "ping" answers "ok", to see that it is running, and "version" "ok <n>", so
- * a newer Ghost Play can replace an older helper (VERSION). Library
+ * a newer Ghost Play can replace an older helper (VERSION). "log" answers what
+ * this helper has said, for the report a player sends (see keep()). Library
  * loads go through the sandbox's /<random word>/common/lib path, which does
  * not exist under the real root, so a process unjailed while it is still
  * starting fails to start (PRX_PROCESS_STARTUP_FAILURE).
@@ -34,6 +35,7 @@
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <ps5/kernel.h>
@@ -42,7 +44,7 @@
 #define TITLE "PPSA99461"
 #define NAME  "ghostplay-helper"
 #define PORT  9089
-#define VERSION 2   /* 2: disc */
+#define VERSION 3   /* 2: disc, 3: log */
 #define STR(x) #x
 #define TOSTR(x) STR(x)
 
@@ -55,6 +57,39 @@ typedef struct app_info {
 int sceKernelGetAppInfo(pid_t pid, app_info_t *info);
 int sceKernelSendNotificationRequest(int, void *, unsigned long, int);
 
+/* The last lines this helper said, for "log": Ghost Play can't read the kernel
+ * log, and a file would have to be shared between two users. The reply is one
+ * line, so \x1f stands between them. */
+static char s_log[8192] = "ok ";
+static size_t s_log_len = 3;
+
+static void keep(const char *line)
+{
+    char entry[320];
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);        /* the clock of Ghost Play's own log */
+    int n = snprintf(entry, sizeof entry, "[%lld.%03ld] %s\x1f", (long long)ts.tv_sec, ts.tv_nsec / 1000000L, line);
+    if (n <= 0)
+        return;
+    if (n >= (int)sizeof entry)
+        n = (int)sizeof entry - 1;
+    for (int i = 0; i < n; i++)
+        if (entry[i] == '\n' || entry[i] == '\r')
+            entry[i] = ' ';
+    while (s_log_len + (size_t)n + 2 > sizeof s_log) {     /* the oldest line goes */
+        char *next = memchr(s_log + 3, '\x1f', s_log_len - 3);
+        if (!next)
+            return;
+        const size_t gone = (size_t)(next + 1 - (s_log + 3));
+        memmove(s_log + 3, s_log + 3 + gone, s_log_len - 3 - gone);
+        s_log_len -= gone;
+    }
+    memcpy(s_log + s_log_len, entry, (size_t)n);
+    s_log_len += (size_t)n;
+    s_log[s_log_len] = '\n';
+    s_log[s_log_len + 1] = 0;
+}
+
 static void say(const char *fmt, ...)
 {
     char line[256];
@@ -64,6 +99,7 @@ static void say(const char *fmt, ...)
     va_end(ap);
     printf("[" NAME "] %s\n", line);
     klog_printf("[" NAME "] %s\n", line);
+    keep(line);
 }
 
 /* Walk the process list: callback(pid, comm) for each. */
@@ -241,6 +277,8 @@ int main(void)
         say("port %d is taken - not running", PORT);
         return 1;
     }
+    const unsigned fw = kernel_get_fw_version();
+    say("version " TOSTR(VERSION) " on firmware %x.%02x", fw >> 24, fw >> 16 & 0xff);
     say("running: Ghost Play (" TITLE ") gets /data and USB access when it asks (127.0.0.1:%d)", PORT);
     for (;;) {
         int c = accept(srv, NULL, NULL);
@@ -263,6 +301,8 @@ int main(void)
             reply = "ok\n";
         else if (n >= 7 && !strncmp(line, "version", 7))
             reply = "ok " TOSTR(VERSION) "\n";
+        else if (n >= 3 && !strncmp(line, "log", 3))
+            reply = s_log;
         else if (n >= 4 && !strncmp(line, "disc", 4))
             reply = disc();
         else if (n > 7 && !strncmp(line, "statfs ", 7))

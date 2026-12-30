@@ -1,6 +1,8 @@
 // App-wide notifications between screens: 'progress' after a playback or a
 // Continue Watching change, 'library' after a library change, 'profile' after
 // switching profile, 'toast' for a message.
+import {clean} from '../data/private.js';
+
 const listeners = new Map();
 
 export const appEvents = {
@@ -19,4 +21,14 @@ export const appEvents = {
   },
 };
 
-export const toast = (message, options) => appEvents.emit('toast', {message, ...options});
+/** An error's words for the screen, written down in the log without anything private in them. */
+export function failed(where, error) {
+  const message = error?.message || String(error);
+  console.warn(`error: ${where}: ${clean(message)}`);
+  return message;
+}
+
+export function toast(message, options) {
+  if (options?.error) failed('message', message);
+  return appEvents.emit('toast', {message, ...options});
+}

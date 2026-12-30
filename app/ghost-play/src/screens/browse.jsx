@@ -9,7 +9,7 @@ import {browse, playMusic} from '../data/engine.js';
 import {nowNext} from '../data/sources.js';
 import {isStreamPlaylist, parsePlaylist, readPlaylist} from '../data/playlists.js';
 import {playFile} from '../app/player.jsx';
-import {toast} from '../app/events.js';
+import {failed, toast} from '../app/events.js';
 import {Hints} from '../../ui.jsx';
 import {art} from '../artwork.js';
 
@@ -60,7 +60,7 @@ export function BrowseScreen({params, hide, covered}) {
       ? readPlaylist(playlistUrl).then(text => ({path, entries: parsePlaylist(playlistUrl, text)}))
       : browse(source, path);
     load.then(result => { if (live) { setListing(result); setError(''); } })
-      .catch(e => { if (live) { setError(e?.message || String(e)); setListing({path, entries: []}); } });
+      .catch(e => { if (live) { setError(failed('browse', e)); setListing({path, entries: []}); } });
     return () => { live = false; };
   }, [source.id, path, playlistUrl]);
 

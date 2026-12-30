@@ -7,6 +7,7 @@ import {useNav} from '../ui/nav.jsx';
 import {cachedMeta, loadMeta, loadStreams} from '../data/engine.js';
 import {episodeCode} from '../format.js';
 import {beginPlayback} from '../app/player.jsx';
+import {failed} from '../app/events.js';
 import {Hints} from '../../ui.jsx';
 
 const LEFT = 56, LIST_Y = 172, ROW_H = 92, ROW_GAP = 10, WIDTH = 1280 - 2 * LEFT;
@@ -66,7 +67,7 @@ export function StreamsScreen({params, hide, covered}) {
     setData(null);
     loadStreams(params.type, params.videoId || params.id)
       .then(result => { if (live.current) setData(result); })
-      .catch(e => { if (live.current) setData({streams: [], failed: e?.message || String(e)}); });
+      .catch(e => { if (live.current) setData({streams: [], failed: failed('streams', e)}); });
   }, [params.type, params.videoId, params.id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {

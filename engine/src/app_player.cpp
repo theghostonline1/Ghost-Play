@@ -363,7 +363,7 @@ void *subtitle_fetch_thread(void *arg)
             n++;
         }
         cJSON_Delete(root);
-        eng_bt("subs: addon '%s' gave %d", q.addon.c_str(), n);
+        eng_bt("subs: an addon gave %d", n);
     }
     std::stable_sort(found.begin(), found.end(), [](const Found &a, const Found &b) { return a.pref < b.pref; });
     int added = 0;
@@ -1278,7 +1278,8 @@ extern "C" void app_player_run(const char *json)
     s.job.src.title = s.req.header_title();
     s.job.src.provider = "ghostplay";   /* a network stream: no local resume file */
     s.job.at = s.req.start_position;
-    eng_bt("player: open '%s' at %.1f s", s.req.header_title().c_str(), s.req.start_position);
+    char what[96];      /* not the title: a player's report carries this line */
+    eng_bt("player: open %s at %.1f s", eng_log_place(s.req.url.c_str(), what, sizeof what), s.req.start_position);
 #ifdef APP_VR
     /* An explicit "vr" field wins ("none"/"off"/"2d" = the TV); otherwise the
      * file name or title says ("..._360_TB.mp4", "VR180 SBS"). */

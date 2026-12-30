@@ -26,3 +26,5 @@ export const FileSystem = {
   readDir: p => fs.readdirSync(p, {withFileTypes: true}).map(d => ({name: d.name, isDirectory: d.isDirectory(), isFile: d.isFile(), size: 0})),
 };
 export const Downloads = {};
+// react, for the data modules that only use its store hook
+export const useSyncExternalStore = (subscribe, get) => get();

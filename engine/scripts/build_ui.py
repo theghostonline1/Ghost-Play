@@ -71,6 +71,7 @@ def main():
     sources = [
         ui / "gp_ui.cpp", ui / "gp_ui_backend.c", ui / "gp_ui_platform.cpp", ui / "gp_bridge.cpp", ui / "gp_net_platform.cpp",
         ui / "gp_services.cpp", ui / "gp_vfs.cpp", ui / "gp_iptv.cpp", ui / "gp_torrent.cpp", ui / "gp_companion.cpp", ui / "gp_thumbs.cpp", ui / "gp_disc.cpp", ui / "gp_drive.c",
+        ui / "gp_report.cpp", ui / "gp_crash_line.c",
         REACT / "native/shared/host_api.cpp", REACT / "native/shared/js_heap.cpp", REACT / "native/shared/input_script.cpp",
         REACT / "native/shared/network.cpp", REACT / "native/shared/network_api.cpp",
         REACT / "native/shared/image_loader.cpp", REACT / "native/shared/image_api.cpp",
@@ -81,7 +82,7 @@ def main():
     ]
     includes = [hui / "src", REACT / "native/shared", REACT / "native/ps5", generated, er / "engine/include",
                 er / "bridges/quickjs", er / "engine/text", quickjs, ui, ENGINE / "engine/addons/include",
-                deps / "stbImage", SDK / "target/user/homebrew/include", SDK / "target/user/homebrew/include/libxml2", ENGINE / "src", ENGINE / "engine/media/include", ENGINE / "third_party/ps5/include"]
+                deps / "stbImage", SDK / "target/user/homebrew/include", SDK / "target/user/homebrew/include/libxml2", ENGINE / "src", ENGINE / "engine/include", ENGINE / "engine/media/include", ENGINE / "third_party/ps5/include"]
     ours = {ui}
     env = {**os.environ, "PS5_PAYLOAD_SDK": str(SDK), "PS5_CLANG": str(LLVM / "clang"), "USE_CCACHE": "0"}
     (OUT / "obj").mkdir(parents=True, exist_ok=True)

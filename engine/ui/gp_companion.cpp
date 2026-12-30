@@ -572,7 +572,7 @@ bool gp_companion_start() {
   publish_qr("http://" + g_ip + ":" + std::to_string(kPort) + "/?pin=" + g_pin);
   g_ssdp_running = true;
   std::thread(ssdp_loop).detach();
-  gp_log("companion: http://%s:%d/ code %s", g_ip.c_str(), kPort, g_pin.c_str());
+  gp_log("companion: up on port %d%s", kPort, g_ip.empty() ? ", no address" : "");   // the address and the code stay out of the log
   return true;
 }
 
